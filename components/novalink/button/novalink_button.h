@@ -17,6 +17,16 @@ class NovaLinkDumpButton final : public button::Button {
   NovaLink *hub_{nullptr};
 };
 
+/// Acknowledges an alarm of the stove (writes the off value to its state). Does nothing outside an alarm.
+class NovaLinkAcknowledgeButton final : public button::Button {
+ public:
+  void set_hub(NovaLink *hub) { this->hub_ = hub; }
+
+ protected:
+  void press_action() override { this->hub_->acknowledge_alarm(); }
+  NovaLink *hub_{nullptr};
+};
+
 /// Free write of one value: a command, sent once (the address may not keep the value).
 class NovaLinkCustomButton final : public button::Button {
  public:

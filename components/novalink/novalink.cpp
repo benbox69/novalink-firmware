@@ -17,8 +17,9 @@ void NovaLink::setup() {
   if (this->armed_pref_.load(&armed))
     this->protection_.armed = armed;
   this->protection_.begin(millis());
-  if (this->protection_enabled_) {
+  if (this->protection_enabled_ || this->acknowledge_enabled_)
     this->allow_write(this->state_location_, this->state_address_);
+  if (this->protection_enabled_) {
     this->set_interval(PROTECTION_INTERVAL, [this]() { this->run_protection_(); });
   }
   this->publish_alive_();
@@ -145,6 +146,23 @@ bool NovaLink::write(const WriteRequest &request) {
   ESP_LOGW(TAG, "Write %02X:%02X = %u %s", request.location, request.address, request.value,
            write_result_to_string(result));
   return false;
+}
+
+void NovaLink::acknowledge_alarm() {
+  // Clear message when the state is known; the guard below checks it again just before the write
+  const bool fresh = this->state_ >= 0 && millis() - this->state_time_ <= MAX_AGE;
+  if (fresh && (this->state_ > 31 || (ALARM_STATES & (1UL << this->state_)) == 0)) {
+    ESP_LOGW(TAG, "Acknowledge alarm: no alarm to acknowledge (state %d), nothing written", this->state_);
+    return;
+  }
+  ESP_LOGI(TAG, "Acknowledge alarm");
+  WriteRequest request;
+  request.location = this->state_location_;
+  request.address = this->state_address_;
+  request.value = this->off_value_;
+  request.guard = Guard::in_states(ALARM_STATES);
+  request.verify = false;
+  this->write(request);
 }
 
 bool NovaLink::write_custom(uint8_t location, uint8_t address, uint8_t value, bool verify) {

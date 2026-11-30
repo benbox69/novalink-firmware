@@ -112,3 +112,4 @@ i2c:
 button:
   - platform: novalink
     memory_dump: {name: "Memory dump"}
+    acknowledge_alarm: {name: "Acknowledge alarm"}  # acts only while the stove is in alarm

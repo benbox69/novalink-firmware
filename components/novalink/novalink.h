@@ -114,6 +114,10 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
   void heartbeat();
   Protection &protection() { return this->protection_; }
   void start_dump() { this->dump_.start(); }
+  /// The acknowledge alarm button exists: the stove state address may be written.
+  void enable_acknowledge_alarm() { this->acknowledge_enabled_ = true; }
+  /// Writes the off value to the stove state, only while the stove is in alarm (states 8, 9, 10).
+  void acknowledge_alarm();
   void on_state_changed();
   /// Reads follow each other quickly while the display is read.
   void set_fast(bool fast);
@@ -179,6 +183,7 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
   // Protection
   Protection protection_;
   bool protection_enabled_{false};
+  bool acknowledge_enabled_{false};
   ESPPreferenceObject armed_pref_;
   StateFilter state_filter_;
   float probe_{NAN};
