@@ -8,9 +8,10 @@ it (on/off, setpoint, power level), with a safety net that runs in the board its
 It is made for the [NovaLink board](https://github.com/benbox69/novalink), and can be used with other ESP boards and
 stove interfaces. A Home Assistant integration (thermostat and more) is coming. The component works without it.
 
-> 🚧 **Work in progress.** Tested on a computer, and on **one stove** (Micronova X100 EVO, NAVEL INSIDE port) with a
-> hand-made interface, then the NovaLink V1.1 board (reads only so far). The protection stopped the stove once on
-> purpose (integration lost); its other cases have not happened on a real stove.
+> 🚧 **Work in progress.** Tested on a computer, and on **one stove** (Micronova X100 EVO, NAVEL INSIDE port), first
+> with a hand-made interface, then with the NovaLink V1.1 board. With the board, EEPROM writes, an alarm acknowledgement
+> and the fallback setpoint have been seen, not all checked in detail. Several protection cases have never been seen on a
+> real stove. See [what was tested](https://github.com/benbox69/novalink-firmware/wiki/Protection#what-was-tested).
 
 ## ⚠️ Read this first
 
