@@ -27,6 +27,10 @@ void NovaLink::setup() {
   if (this->eeprom_writes_sensor_ != nullptr)
     this->eeprom_writes_sensor_->publish_state(0);
 #endif
+#ifdef USE_TEXT_SENSOR
+  if (this->last_protection_ != nullptr)
+    this->last_protection_->publish_state(protection_to_string(ProtectionEvent::NONE));
+#endif
   if (this->enable_rx_pin_ != nullptr) {
     this->enable_rx_pin_->setup();
     this->enable_rx_pin_->digital_write(!this->rx_idle_on_);
@@ -252,9 +256,26 @@ void NovaLink::publish_alive_() {
 
 void NovaLink::protection_done_(const char *text) {
   ESP_LOGW(TAG, "%s", text);
+  this->protection_shown_ = true;
 #ifdef USE_TEXT_SENSOR
   if (this->last_protection_ != nullptr)
     this->last_protection_->publish_state(text);
+#endif
+}
+
+void NovaLink::clear_protection_() {
+  if (!this->protection_shown_)
+    return;
+  // Normal: probe known and under the maximum, and the integration reporting if the board watches it
+  const bool probe_ok = !std::isnan(this->probe_) && this->probe_ < this->protection_.max_temperature;
+  const bool watched = this->protection_.armed && this->protection_.fallback_enabled;
+  if (!probe_ok || (watched && !this->protection_.alive()))
+    return;
+  this->protection_shown_ = false;
+  ESP_LOGI(TAG, "Protection: back to normal");
+#ifdef USE_TEXT_SENSOR
+  if (this->last_protection_ != nullptr)
+    this->last_protection_->publish_state(protection_to_string(ProtectionEvent::NONE));
 #endif
 }
 
@@ -270,6 +291,7 @@ void NovaLink::run_protection_() {
 
   const ProtectionEvent event = this->protection_.evaluate(now, this->probe_, this->state_);
   this->publish_alive_();
+  this->clear_protection_();
 #ifdef USE_SWITCH
   if (this->term_switch_ != nullptr && this->term_switch_->state && this->protection_.term_must_open()) {
     ESP_LOGW(TAG, "NovaLink lost: TERM contact opened");

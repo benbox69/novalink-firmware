@@ -151,6 +151,8 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
   void run_protection_();
   void run_fallback_setpoint_(uint32_t now);
   void protection_done_(const char *text);
+  /// Last protection back to "None" once everything is normal again.
+  void clear_protection_();
   void publish_alive_();
 
   static constexpr uint32_t PROTECTION_INTERVAL = 15000;
@@ -197,6 +199,7 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
   uint8_t off_value_{0x06};
   bool stopping_{false};  ///< a stop of the protection is under way
   ProtectionEvent stop_event_{ProtectionEvent::NONE};
+  bool protection_shown_{false};  ///< the last protection shows an event, not "None"
 #ifdef USE_SWITCH
   switch_::Switch *term_switch_{nullptr};
 #endif
