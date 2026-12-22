@@ -216,6 +216,8 @@ async def to_code(config):
         cg.add(hub.allow_write(*address_of(key, conf)))
         if key == CONF_THERMOSTAT_SETPOINT:
             cg.add(hub.set_setpoint_number(var, *address_of(key, conf)))
+        if key == CONF_POWER_LEVEL:
+            cg.add(hub.set_power_number(var))
         if mirror := conf.get(CONF_MIRROR):
             address = (mirror[CONF_MEMORY_LOCATION], mirror[CONF_MEMORY_ADDRESS])
             cg.add(var.set_mirror(*address))

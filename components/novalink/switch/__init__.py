@@ -3,16 +3,19 @@
 import esphome.codegen as cg
 from esphome.components import switch
 import esphome.config_validation as cv
-from esphome.const import ENTITY_CATEGORY_CONFIG
+from esphome.const import CONF_BOARD, ENTITY_CATEGORY_CONFIG
+from esphome.core import CORE
 
 from ..const import (
     CONF_CUSTOM,
     CONF_MEMORY_LOCATION,
     CONF_NOVALINK_ID,
+    DOMAIN,
     NovaLink,
     StoveEntity,
     novalink_ns,
 )
+from ..boards import START_COMMANDS
 from ..entity import (
     address_of,
     entity_schema,
@@ -53,7 +56,8 @@ CONFIG_SCHEMA = cv.All(
             .extend(
                 {
                     cv.Optional(CONF_MEMORY_LOCATION): write_location,
-                    cv.Optional(CONF_VALUE_ON, default=0x01): _BYTE,
+                    # Default 0x01, or the start command of the board (boards.py)
+                    cv.Optional(CONF_VALUE_ON): _BYTE,
                     cv.Optional(CONF_VALUE_OFF, default=0x06): _BYTE,
                 }
             ),
@@ -93,9 +97,14 @@ async def to_code(config):
     if conf := config.get(CONF_STOVE):
         var = await switch.new_switch(conf)
         await register_entity(var, conf, hub_id, "stove_state")
-        cg.add(var.set_values(conf[CONF_VALUE_ON], conf[CONF_VALUE_OFF]))
+        cg.add(var.set_values(conf.get(CONF_VALUE_ON, 0x01), conf[CONF_VALUE_OFF]))
         cg.add(hub.set_off_value(conf[CONF_VALUE_OFF]))
+        cg.add(hub.set_stove_switch(var))
         cg.add(hub.allow_write(*address_of("stove_state", conf)))
+        start = START_COMMANDS.get(CORE.config[DOMAIN][CONF_BOARD])
+        if start and CONF_VALUE_ON not in conf:
+            cg.add(var.set_start_command(*start))
+            cg.add(hub.allow_write(start[0], start[1]))
     for conf in config.get(CONF_CUSTOM, []):
         var = await switch.new_switch(conf)
         await register_entity(var, conf, hub_id)

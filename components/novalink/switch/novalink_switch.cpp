@@ -20,6 +20,14 @@ void NovaLinkStoveSwitch::write_state(bool state) {
   // Light only an off stove, stop only a running one
   request.guard = Guard::in_states(state ? STATES_OFF : STATES_RUNNING);
   request.verify = false;
+  if (state && this->start_command_) {
+    request.guard_elsewhere = true;
+    request.guard_location = this->location_;
+    request.guard_address = this->address_;
+    request.location = this->start_location_;
+    request.address = this->start_address_;
+    request.value = this->start_value_;
+  }
   this->hub_->write(request);
 }
 

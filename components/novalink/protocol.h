@@ -59,6 +59,11 @@ struct WriteRequest {
   uint8_t address{0};
   uint8_t value{0};
   Guard guard{};
+  /// The guard reads this other address instead of the written one (start command at an address of its own, the
+  /// guard on the stove state). Only for commands (verify false).
+  bool guard_elsewhere{false};
+  uint8_t guard_location{LOCATION_RAM};
+  uint8_t guard_address{0};
   bool verify{true};     ///< the address must read back as `value` (false for commands such as on/off)
   bool retry{false};     ///< one new attempt if the read back differs (never for commands)
   bool custom{false};    ///< free write asked by the user

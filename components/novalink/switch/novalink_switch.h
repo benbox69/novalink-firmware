@@ -18,6 +18,13 @@ class NovaLinkStoveSwitch final : public switch_::Switch, public StoveEntity {
     this->value_on_ = on;
     this->value_off_ = off;
   }
+  /// Boards that start from a command address of their own (L023: RAM 0xE8 = 0x55), the guard still on the state
+  void set_start_command(uint8_t location, uint8_t address, uint8_t value) {
+    this->start_location_ = location;
+    this->start_address_ = address;
+    this->start_value_ = value;
+    this->start_command_ = true;
+  }
   // No unknown state for a switch: the link sensor tells
   void on_unknown() override { this->filter_.reset(); }
   void on_write_result(const WriteRequest &request, WriteResult result) override;
@@ -28,6 +35,10 @@ class NovaLinkStoveSwitch final : public switch_::Switch, public StoveEntity {
   StateFilter filter_;
   uint8_t value_on_{0x01};
   uint8_t value_off_{0x06};
+  bool start_command_{false};
+  uint8_t start_location_{0};
+  uint8_t start_address_{0};
+  uint8_t start_value_{0};
 };
 
 /// Free write of one of two values to a custom address.

@@ -34,6 +34,13 @@ wifi:
 
 captive_portal:
 
+# Stove page at http://novalink.local/novalink (add ?pro for the memory table, chart and log)
+web_server:
+  version: 3
+  auth:
+    username: admin
+    password: !secret novalink_web_password
+
 status_led:
   pin: GPIO10  # blinks while Wi-Fi or Home Assistant is missing
 
@@ -49,6 +56,7 @@ uart:
 novalink:
   port: navel_inside
   board: x100_evo
+  web_page: true
   protection:
     term_switch: thermostat_demand  # opened when the board takes over
 

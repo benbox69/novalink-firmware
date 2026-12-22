@@ -109,6 +109,16 @@ void NovaLink::on_value(uint8_t location, uint8_t address, uint8_t value) {
     this->state_time_ = millis();
   }
   this->dump_.on_result(location, address, value);
+#ifdef USE_NOVALINK_WEB
+  if (this->web_page_ != nullptr)
+    this->web_page_->on_value(location, address, value);
+#endif
+}
+
+int16_t NovaLink::fresh_state() const {
+  if (this->state_ < 0 || millis() - this->state_time_ > MAX_AGE)
+    return -1;
+  return this->state_;
 }
 
 void NovaLink::on_read_failed(uint8_t location, uint8_t address) {
@@ -213,7 +223,8 @@ void NovaLink::on_write_result(const WriteRequest &request, WriteResult result) 
   }
 #endif
   for (auto *entity : this->entities_) {
-    if (entity->matches(request.location, request.address))
+    if (entity->matches(request.location, request.address) ||
+        (request.guard_elsewhere && entity->matches(request.guard_location, request.guard_address)))
       entity->on_write_result(request, result);
   }
 }
@@ -257,6 +268,7 @@ void NovaLink::publish_alive_() {
 void NovaLink::protection_done_(const char *text) {
   ESP_LOGW(TAG, "%s", text);
   this->protection_shown_ = true;
+  this->last_protection_text_ = text;
 #ifdef USE_TEXT_SENSOR
   if (this->last_protection_ != nullptr)
     this->last_protection_->publish_state(text);
@@ -272,6 +284,7 @@ void NovaLink::clear_protection_() {
   if (!probe_ok || (watched && !this->protection_.alive()))
     return;
   this->protection_shown_ = false;
+  this->last_protection_text_ = protection_to_string(ProtectionEvent::NONE);
   ESP_LOGI(TAG, "Protection: back to normal");
 #ifdef USE_TEXT_SENSOR
   if (this->last_protection_ != nullptr)

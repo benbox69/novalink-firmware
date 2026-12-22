@@ -31,6 +31,7 @@
 #include "protocol.h"
 #include "stove.h"
 #include "stove_entity.h"
+#include "web_page.h"
 
 namespace esphome::novalink {
 
@@ -84,8 +85,18 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
     this->setpoint_address_ = address;
   }
 #endif
+#ifdef USE_NUMBER
+  void set_power_number(number::Number *number) { this->power_number_ = number; }
+  number::Number *setpoint_number() const { return this->setpoint_number_; }
+  number::Number *power_number() const { return this->power_number_; }
+#endif
 #ifdef USE_SWITCH
   void set_term_switch(switch_::Switch *term) { this->term_switch_ = term; }
+  void set_stove_switch(switch_::Switch *stove) { this->stove_switch_ = stove; }
+  switch_::Switch *stove_switch() const { return this->stove_switch_; }
+#endif
+#ifdef USE_NOVALINK_WEB
+  void set_web_page(WebPage *page) { this->web_page_ = page; }
 #endif
 #ifdef USE_SENSOR
   void set_eeprom_writes_sensor(sensor::Sensor *sensor) { this->eeprom_writes_sensor_ = sensor; }
@@ -121,6 +132,16 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
   void on_state_changed();
   /// Reads follow each other quickly while the display is read.
   void set_fast(bool fast);
+
+  // ---- Read by the web page (from the web server task: plain values only) ----
+  bool link_up() const { return this->bus_.link_up(); }
+  /// Stove state as filtered for the protection, -1 when unknown or too old
+  int16_t fresh_state() const;
+  bool acknowledge_enabled() const { return this->acknowledge_enabled_; }
+  bool dump_active() const { return this->dump_.active(); }
+  uint32_t eeprom_writes() const { return this->bus_.eeprom_writes(); }
+  const char *last_protection_text() const { return this->last_protection_text_; }
+  const char *board_name() const { return this->board_name_; }
 
   // ---- Listener (from the Bus) ----
   void on_value(uint8_t location, uint8_t address, uint8_t value) override;
@@ -200,6 +221,13 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
   bool stopping_{false};  ///< a stop of the protection is under way
   ProtectionEvent stop_event_{ProtectionEvent::NONE};
   bool protection_shown_{false};  ///< the last protection shows an event, not "None"
+  const char *last_protection_text_{"None"};
+#ifdef USE_NOVALINK_WEB
+  WebPage *web_page_{nullptr};
+#endif
+#ifdef USE_SWITCH
+  switch_::Switch *stove_switch_{nullptr};
+#endif
 #ifdef USE_SWITCH
   switch_::Switch *term_switch_{nullptr};
 #endif
@@ -208,6 +236,7 @@ class NovaLink final : public Component, public uart::UARTDevice, public Listene
   uint8_t setpoint_location_{0};
   uint8_t setpoint_address_{0};
   bool setting_fallback_{false};  ///< the fallback setpoint is being written
+  number::Number *power_number_{nullptr};
 #endif
 };
 

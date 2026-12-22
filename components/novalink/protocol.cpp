@@ -106,6 +106,9 @@ WriteResult Bus::queue_write(const WriteRequest &request) {
   // The address is read before and after the write, so it must be readable
   if (!is_readable(request.location, request.address))
     return WriteResult::REFUSED_ADDRESS;
+  // A guard read elsewhere is only for commands: a verified write must read its own address back
+  if (request.guard_elsewhere && (request.verify || !is_readable(request.guard_location, request.guard_address)))
+    return WriteResult::REFUSED_ADDRESS;
   if (contains_(this->blocked_, this->blocked_count_, request.location, request.address))
     return WriteResult::REFUSED_BLOCKED;
   const bool allowed = request.custom
@@ -159,7 +162,11 @@ void Bus::start_next_() {
   if (this->had_exchange_ && this->now_ - this->last_exchange_ < this->config.exchange_gap)
     return;
   if (this->take_write_()) {
-    this->start_read_(Task::BEFORE_WRITE, this->write_.location, this->write_.address);
+    if (this->write_.guard_elsewhere) {
+      this->start_read_(Task::BEFORE_WRITE, this->write_.guard_location, this->write_.guard_address);
+    } else {
+      this->start_read_(Task::BEFORE_WRITE, this->write_.location, this->write_.address);
+    }
     return;
   }
   if (this->read_count_ == 0)

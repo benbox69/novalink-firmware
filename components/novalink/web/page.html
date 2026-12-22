@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Stove</title>
+<style>
+/* Served by the board, works without internet: system fonts only, no external file */
+:root {
+  --night: #1b2430;      /* the room at night */
+  --enamel: #2c3846;     /* stove body */
+  --enamel-hi: #3b4a5c;
+  --ash: #c7ccd3;        /* text */
+  --ash-dim: #8994a3;
+  --ember: #f08a24;      /* the fire, and the one call to action */
+  --glow: #ffd27a;
+  --alarm: #e0524a;
+  --ok: #7cc79a;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ash);
+  background: var(--night);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }
+.num { font-variant-numeric: tabular-nums; }
+
+header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; }
+header h1 { font-size: 1.05rem; font-weight: 600; margin: 0; }
+.link-dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: var(--ash-dim); margin-right: .45em; }
+.link-dot.up { background: var(--ok); }
+nav { display: none; gap: 4px; }
+body.pro nav { display: flex; }
+nav button { background: none; border: 1px solid var(--enamel-hi); border-radius: 8px; padding: 6px 14px; }
+nav button[aria-pressed="true"] { background: var(--enamel-hi); }
+
+/* ---- Simple view ---- */
+#simple { max-width: 440px; margin: 0 auto; padding: 0 18px 40px; text-align: center; }
+#stove { width: 220px; height: auto; display: block; margin: 8px auto 0; }
+.flame { transform-origin: 110px 196px; opacity: 0; transition: opacity 1.2s; }
+.burning .flame { opacity: 1; animation: flicker 1.6s ease-in-out infinite alternate; }
+.burning .flame.f2 { animation-duration: 1.1s; }
+.starting .flame.f1 { opacity: .55; animation: flicker 2.4s ease-in-out infinite alternate; }
+.glass { fill: #10161d; transition: fill 1.5s; }
+.burning .glass, .starting .glass { fill: #2a1a10; }
+.fault .glass { fill: #6a1f1c; }
+.smoke { opacity: 0; }
+.burning .smoke { animation: smoke 5s linear infinite; }
+.burning .smoke.s2 { animation-delay: 2.5s; }
+@keyframes flicker { from { transform: scale(1, .92); } to { transform: scale(.96, 1.06); } }
+@keyframes smoke { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .5; } 100% { opacity: 0; transform: translateY(-40px) translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .flame, .smoke { animation: none !important; } }
+
+#sentence { font-size: 1.45rem; font-weight: 600; margin: 14px 0 4px; color: #eef1f4; }
+#detail { margin: 0 0 22px; color: var(--ash-dim); min-height: 1.3em; }
+#main-action { width: 100%; padding: 20px; font-size: 1.25rem; font-weight: 700; border: 0; border-radius: 18px;
+  background: var(--ember); color: #24140a; }
+#main-action.stop { background: var(--enamel-hi); color: #eef1f4; }
+#main-action.ack { background: var(--alarm); color: #fff; }
+#main-action:disabled { opacity: .45; cursor: default; }
+
+.readings { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 12px; margin-top: 30px; text-align: left; }
+.readings h2 { font-size: .9rem; font-weight: 500; color: var(--ash-dim); margin: 0 0 6px; }
+.big { font-size: 2.1rem; font-weight: 600; color: #eef1f4; white-space: nowrap; }
+.stepper .big { font-size: 1.8rem; }
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--enamel-hi); background: var(--enamel); font-size: 1.4rem; }
+.power { grid-column: 1 / -1; }
+.levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.levels button { padding: 12px 0; border-radius: 10px; border: 1px solid var(--enamel-hi); background: var(--enamel); font-weight: 600; }
+.levels button[aria-pressed="true"] { background: var(--glow); color: #2a1d05; border-color: var(--glow); }
+.hidden { display: none !important; }
+
+/* ---- Confirmation ---- */
+dialog { border: 0; border-radius: 18px; background: var(--enamel); color: var(--ash); padding: 22px; width: min(92vw, 360px); }
+dialog::backdrop { background: rgba(10, 14, 20, .7); }
+dialog p { font-size: 1.15rem; margin: 0 0 6px; color: #eef1f4; }
+dialog small { color: var(--ash-dim); display: block; margin-bottom: 18px; word-break: break-word; }
+dialog menu { display: flex; gap: 10px; padding: 0; margin: 0; }
+dialog menu button { flex: 1; padding: 14px; border-radius: 12px; border: 0; font-weight: 700; }
+#yes { background: var(--ember); color: #24140a; }
+#no { background: var(--enamel-hi); }
+
+/* ---- Pro view ---- */
+#pro { padding: 0 18px 40px; max-width: 1100px; margin: 0 auto; }
+#pro h2 { font-size: 1rem; margin: 26px 0 10px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 18px; margin: 0; }
+.facts div { border-left: 2px solid var(--enamel-hi); padding-left: 10px; }
+.facts dt { color: var(--ash-dim); font-size: .85rem; }
+.facts dd { margin: 0; font-size: 1.1rem; color: #eef1f4; }
+#chart { width: 100%; height: 180px; background: var(--enamel); border-radius: 10px; }
+.legend { font-size: .85rem; color: var(--ash-dim); }
+.legend b { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin: 0 4px 0 12px; }
+#log { height: 220px; overflow: auto; background: #121922; border-radius: 10px; padding: 10px; margin: 0;
+  font: .78rem/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row button { background: var(--enamel-hi); border: 0; border-radius: 8px; padding: 8px 14px; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--enamel); }
+th { color: var(--ash-dim); font-weight: 500; }
+td.addr, td.val { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+tr.unknown td.val { color: var(--ash-dim); }
+tr.danger td { color: var(--alarm); }
+.memory { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .memory { grid-template-columns: 1fr; } }
+.note { color: var(--ash-dim); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="link-dot" id="dot"></span><span id="title">Stove</span></h1>
+  <nav aria-label="View">
+    <button id="tab-simple" aria-pressed="true" data-t="tab_stove">Stove</button>
+    <button id="tab-pro" aria-pressed="false">Pro</button>
+  </nav>
+</header>
+
+<main id="simple">
+  <svg id="stove" viewBox="0 0 220 300" role="img" aria-label="Stove">
+    <path class="smoke s1" d="M104 22 q6 -8 0 -16" stroke="#8994a3" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path class="smoke s2" d="M116 22 q-6 -8 0 -16" stroke="#8994a3" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="96" y="22" width="28" height="40" fill="#3b4a5c"/>
+    <rect x="30" y="58" width="160" height="214" rx="16" fill="#2c3846"/>
+    <rect x="30" y="58" width="160" height="26" rx="12" fill="#3b4a5c"/>
+    <rect x="54" y="104" width="112" height="118" rx="10" fill="#4a5a6e"/>
+    <rect class="glass" x="62" y="112" width="96" height="102" rx="6"/>
+    <path class="flame f1" d="M110 200 c-26 0 -34 -22 -22 -42 c4 10 10 12 12 6 c-2 -16 6 -30 16 -38 c-2 14 8 22 14 34 c8 16 2 40 -20 40z" fill="#f08a24"/>
+    <path class="flame f2" d="M110 200 c-14 0 -18 -12 -11 -24 c3 6 7 6 7 2 c0 -10 5 -16 10 -20 c0 9 6 14 8 22 c4 10 -1 20 -14 20z" fill="#ffd27a"/>
+    <rect x="54" y="232" width="112" height="10" rx="5" fill="#3b4a5c"/>
+    <rect x="44" y="272" width="22" height="14" fill="#3b4a5c"/>
+    <rect x="154" y="272" width="22" height="14" fill="#3b4a5c"/>
+  </svg>
+  <p id="sentence" aria-live="polite">Reading the stove…</p>
+  <p id="detail"></p>
+  <button id="main-action" disabled>…</button>
+
+  <section class="readings">
+    <div id="room-box">
+      <h2 data-t="room">Room</h2>
+      <div class="big num" id="room">–</div>
+    </div>
+    <div id="setpoint-box">
+      <h2 data-t="wanted">Wanted</h2>
+      <div class="stepper">
+        <button id="minus" aria-label="Lower">−</button>
+        <span class="big num" id="setpoint">–</span>
+        <button id="plus" aria-label="Raise">+</button>
+      </div>
+    </div>
+    <div class="power" id="power-box">
+      <h2 data-t="power">Power</h2>
+      <div class="levels" id="levels"></div>
+    </div>
+  </section>
+</main>
+
+<main id="pro" class="hidden">
+  <dl class="facts" id="facts"></dl>
+
+  <h2 data-t="since">Fumes and room since the board started</h2>
+  <svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none"></svg>
+  <div class="legend"><b style="background:var(--ember)"></b><span data-t="fumes">Fumes</span> <span id="fumes-range" class="num"></span>
+    <b style="background:var(--ok)"></b><span data-t="room">Room</span> <span id="room-range" class="num"></span></div>
+
+  <h2 data-t="log">Log</h2>
+  <pre id="log" aria-live="off"></pre>
+
+  <h2 data-t="memory">Stove memory</h2>
+  <div class="row">
+    <button id="reread" data-t="reread">Read everything again</button>
+    <span class="note" id="memory-note"></span>
+  </div>
+  <p class="note" data-t="evidence">M measured on this board, E other projects only, ? a guess. Values in hex, then decimal. Grey: never read since the board started.</p>
+  <label class="note"><input type="checkbox" id="only-known"> <span data-t="onlyknown">Only the addresses with a meaning</span></label>
+  <div class="memory">
+    <div><h2>RAM</h2><table><thead><tr><th data-t="addr">Address</th><th data-t="value">Value</th><th data-t="meaning">Meaning</th></tr></thead><tbody id="ram"></tbody></table></div>
+    <div><h2>EEPROM</h2><table><thead><tr><th data-t="addr">Address</th><th data-t="value">Value</th><th data-t="meaning">Meaning</th></tr></thead><tbody id="eeprom"></tbody></table></div>
+  </div>
+</main>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <p id="question"></p>
+    <small id="frame"></small>
+    <menu><button id="no" value="no" data-t="no">No</button><button id="yes" value="yes" data-t="yes">Yes</button></menu>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+// Filled in when the firmware is built: board, addresses, available actions
+const CFG = /*NOVALINK_CONFIG*/{};
+
+const FR = navigator.language && navigator.language.toLowerCase().startsWith("fr");
+const T = FR ? {
+  tab_stove: "Poêle", room: "Pièce", wanted: "Souhaitée", power: "Puissance", since: "Fumées et pièce depuis le démarrage de la carte",
+  fumes: "Fumées", log: "Journal", memory: "Mémoire du poêle", reread: "Tout relire",
+  evidence: "M mesuré sur cette carte, E autres projets seulement, ? supposé. Valeurs en hexa, puis en décimal. Gris : jamais lu depuis le démarrage de la carte.",
+  onlyknown: "Seulement les adresses connues", addr: "Adresse", value: "Valeur", meaning: "Signification",
+  yes: "Oui", no: "Non", on: "Allumer", off: "Éteindre", ack: "Acquitter l'alarme", wait: "Patienter",
+  ask_on: "Allumer le poêle ?", ask_off: "Éteindre le poêle ?", ask_ack: "Acquitter l'alarme ?",
+  ask_setpoint: "Régler la température souhaitée à %s °C ?", ask_power: "Passer en puissance %s ?", ask_dump: "Relire toute la mémoire (environ une minute, lecture seule) ?",
+  nolink: "Le poêle ne répond pas", nolink_d: "Vérifiez le câble entre la carte et le poêle.", reading: "Lecture du poêle…",
+  s: ["Le poêle est éteint", "Le poêle démarre", "Chargement des granulés", "Allumage en cours", "Le poêle chauffe",
+      "Nettoyage du brasier", "Nettoyage final", "En veille", "Alarme", "Alarme à acquitter", "Alarme"],
+  link: "Liaison", up: "oui", down: "non", state: "État", armed: "Protection armée", alive: "Intégration présente",
+  fallback: "Protection sans NovaLink", last: "Dernière protection", writes: "Écritures EEPROM", uptime: "Carte démarrée depuis",
+  board: "Carte", port: "Port", dumping: "Lecture de toute la mémoire en cours…", read_only: "Lecture seule : aucune écriture n'est envoyée.",
+  failed: "La carte n'a pas répondu.", alarm_code: "Code d'alarme", cleaning: "Nettoyage du brasier dans", fan: "Ventilateur des fumées",
+  stove_power: "Puissance réelle", min: "min",
+} : {
+  on: "Switch on", off: "Switch off", ack: "Acknowledge the alarm", wait: "Please wait",
+  ask_on: "Switch the stove on?", ask_off: "Switch the stove off?", ask_ack: "Acknowledge the alarm?",
+  ask_setpoint: "Set the wanted temperature to %s °C?", ask_power: "Set power %s?", ask_dump: "Read the whole memory again (about a minute, read only)?",
+  nolink: "The stove does not answer", nolink_d: "Check the cable between the board and the stove.", reading: "Reading the stove…",
+  s: ["The stove is off", "The stove is starting", "Loading pellets", "Lighting the fire", "The stove is heating",
+      "Cleaning the brazier", "Final cleaning", "Standby", "Alarm", "Alarm to acknowledge", "Alarm"],
+  link: "Link", up: "yes", down: "no", state: "State", armed: "Protection armed", alive: "Integration present",
+  fallback: "Protection without NovaLink", last: "Last protection", writes: "EEPROM writes", uptime: "Board up for",
+  board: "Board", port: "Port", dumping: "Reading the whole memory…", read_only: "Read only: nothing is written to the stove.",
+  failed: "The board did not answer.", alarm_code: "Alarm code", cleaning: "Brazier cleaning in", fan: "Fumes fan",
+  stove_power: "Actual power", min: "min",
+};
+const t = k => T[k] || k;
+document.querySelectorAll("[data-t]").forEach(e => { if (T[e.dataset.t]) e.textContent = T[e.dataset.t]; });
+if (FR) document.documentElement.lang = "fr";
+const $ = id => document.getElementById(id);
+$("title").textContent = CFG.name || "Stove";
+document.title = CFG.name || "Stove";
+
+let S = null;          // last /novalink/state
+let pending = null;    // action waiting for Yes
+
+// ---- Values ----
+function byte(zone, addr) {
+  if (!S) return null;
+  const hex = (zone ? S.eeprom : S.ram).substr(addr * 2, 2);
+  return hex === ".." ? null : parseInt(hex, 16);
+}
+function sensor(key) {
+  const s = CFG.sensors && CFG.sensors[key];
+  if (!s) return null;
+  const v = byte(s[0], s[1]);
+  if (v === null) return null;
+  return v === 0 ? 0 : v * s[2] + s[3];
+}
+const fmt = (v, d = 0) => v === null || v === undefined ? "–" : v.toFixed(d).replace(".", FR ? "," : ".");
+
+// ---- Simple view ----
+function stateClass(code) {
+  if (code === 4 || code === 5) return "burning";
+  if (code >= 1 && code <= 3) return "starting";
+  if (code >= 8 && code <= 10) return "fault";
+  return "";
+}
+function alarmName(code) {
+  if (CFG.board === "x100_evo") return { 1: FR ? "sonde des fumées" : "fumes probe", 16: FR ? "manque de granulés" : "out of pellets" }[code];
+  return null;
+}
+function renderSimple() {
+  const code = S.link ? S.state : -1;
+  $("dot").classList.toggle("up", S.link);
+  $("stove").setAttribute("class", stateClass(code));
+  const btn = $("main-action");
+  btn.className = "";
+  btn.disabled = true;
+  if (!S.link) {
+    $("sentence").textContent = t("nolink");
+    $("detail").textContent = t("nolink_d");
+    btn.textContent = t("on");
+  } else if (code < 0) {
+    $("sentence").textContent = t("reading");
+    $("detail").textContent = "";
+  } else {
+    $("sentence").textContent = T.s[code] || `${t("state")} ${code}`;
+    let detail = "";
+    if (code >= 8 && code <= 10) {
+      const a = sensor("alarm_code");
+      if (a) detail = alarmName(a) || `${t("alarm_code")} 0x${a.toString(16)}`;
+      detail = detail.charAt(0).toUpperCase() + detail.slice(1);
+    } else if (code === 4 && sensor("brazier_cleaning") !== null) {
+      detail = `${t("cleaning")} ${sensor("brazier_cleaning")} ${t("min")}`;
+    }
+    if (CFG.read_only) detail = t("read_only");
+    $("detail").textContent = detail;
+    const act = CFG.actions || {};
+    if (code === 0) { btn.textContent = t("on"); btn.disabled = !act.on_off; btn.dataset.cmd = "on"; }
+    else if ((code >= 1 && code <= 5) || code === 7) { btn.textContent = t("off"); btn.className = "stop"; btn.disabled = !act.on_off; btn.dataset.cmd = "off"; }
+    else if (code >= 8 && code <= 10) { btn.textContent = t("ack"); btn.className = "ack"; btn.disabled = !act.ack; btn.dataset.cmd = "ack"; }
+    else { btn.textContent = t("wait"); }
+    if (CFG.read_only) btn.disabled = true;
+  }
+  $("room").textContent = sensor("room_temperature") === null ? "–" : fmt(sensor("room_temperature"), 1) + " °C";
+  $("setpoint").textContent = S.setpoint === null || S.setpoint === undefined ? "–" : S.setpoint + " °C";
+  $("levels").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.level === S.power)));
+}
+function buildControls() {
+  const act = CFG.actions || {};
+  $("room-box").classList.toggle("hidden", !(CFG.sensors || {}).room_temperature);
+  $("setpoint-box").classList.toggle("hidden", !act.thermostat_setpoint);
+  $("power-box").classList.toggle("hidden", !act.power_level);
+  if (act.power_level) {
+    for (let p = act.power_level[0]; p <= act.power_level[1]; p++) {
+      const b = document.createElement("button");
+      b.textContent = "P" + p;
+      b.dataset.level = p;
+      b.onclick = () => ask("power", p, t("ask_power").replace("%s", p));
+      $("levels").appendChild(b);
+    }
+    $("levels").style.gridTemplateColumns = `repeat(${act.power_level[1] - act.power_level[0] + 1}, 1fr)`;
+  }
+  const step = d => {
+    if (!S || S.setpoint === null) return;
+    const [lo, hi] = act.thermostat_setpoint;
+    const v = Math.min(hi, Math.max(lo, S.setpoint + d));
+    if (v !== S.setpoint) ask("setpoint", v, t("ask_setpoint").replace("%s", v));
+  };
+  $("minus").onclick = () => step(-1);
+  $("plus").onclick = () => step(1);
+  $("main-action").onclick = e => {
+    const cmd = e.currentTarget.dataset.cmd;
+    const frame = cmd === "on" && CFG.start ? CFG.start : cmd === "ack" || cmd === "off" ? "RAM 0x21 = 0x06" : "";
+    ask(cmd, null, t("ask_" + cmd), frame);
+  };
+  $("reread").onclick = () => ask("dump", null, t("ask_dump"));
+}
+
+// ---- Confirmation, then the action ----
+function ask(cmd, value, question, frame = "") {
+  pending = { cmd, value };
+  $("question").textContent = question;
+  $("frame").textContent = frame;
+  $("confirm").showModal();
+}
+$("confirm").addEventListener("close", async () => {
+  const p = pending;
+  pending = null;
+  if ($("confirm").returnValue !== "yes" || !p) return;
+  const q = new URLSearchParams({ cmd: p.cmd });
+  if (p.value !== null) q.set("value", p.value);
+  try {
+    const r = await fetch("/novalink/action?" + q, { method: "POST" });
+    if (!r.ok) throw new Error(await r.text());
+    setTimeout(poll, 1500);
+  } catch (e) {
+    $("detail").textContent = `${t("failed")} ${e.message || ""}`;
+  }
+});
+
+// ---- Pro view ----
+function fact(label, value) { return `<div><dt>${label}</dt><dd class="num">${value}</dd></div>`; }
+function duration(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; }
+function renderPro() {
+  const yes = v => v ? t("up") : t("down");
+  let html = fact(t("board"), CFG.board) + fact(t("port"), CFG.port) + fact(t("link"), yes(S.link)) +
+    fact(t("state"), S.state < 0 ? "–" : S.state);
+  const extra = [["fumes_temperature", t("fumes"), " °C", 0], ["stove_power", t("stove_power"), "", 0],
+    ["fumes_fan_speed", t("fan"), " rpm", 0], ["fumes_fan_raw", t("fan"), "", 0], ["brazier_cleaning", t("cleaning"), " " + t("min"), 0],
+    ["alarm_code", t("alarm_code"), "", 0]];
+  for (const [key, label, unit, d] of extra) if ((CFG.sensors || {})[key]) html += fact(label, sensor(key) === null ? "–" : fmt(sensor(key), d) + unit);
+  html += fact(t("armed"), yes(S.armed)) + fact(t("alive"), yes(S.alive)) + fact(t("fallback"), yes(S.fallback)) +
+    fact(t("last"), S.last_protection) + fact(t("writes"), S.eeprom_writes) + fact(t("uptime"), duration(S.uptime));
+  $("facts").innerHTML = html;
+  $("memory-note").textContent = S.dump ? t("dumping") : "";
+  $("reread").disabled = S.dump;
+  renderChart();
+  renderMemory();
+}
+function renderChart() {
+  const h = S.history, svg = $("chart");
+  const mult = k => (CFG.sensors[k] || [0, 0, 1])[2];
+  const fumes = h.fumes.map(v => v === null ? null : v * mult("fumes_temperature"));
+  const room = h.room.map(v => v === null ? null : v * mult("room_temperature"));
+  const all = fumes.concat(room).filter(v => v !== null);
+  if (all.length < 2) { svg.innerHTML = ""; return; }
+  const lo = Math.min(0, ...all), hi = Math.max(30, ...all) * 1.08, n = Math.max(fumes.length - 1, 1);
+  const line = (vals, color) => {
+    let d = "", pen = false;
+    vals.forEach((v, i) => {
+      if (v === null) { pen = false; return; }
+      d += `${pen ? "L" : "M"}${(i / n * 600).toFixed(1)} ${(180 - (v - lo) / (hi - lo) * 170 - 5).toFixed(1)}`;
+      pen = true;
+    });
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  };
+  svg.innerHTML = line(fumes, "var(--ember)") + line(room, "var(--ok)");
+  const range = v => { const k = v.filter(x => x !== null); return k.length ? `${fmt(Math.min(...k))}–${fmt(Math.max(...k))} °C` : ""; };
+  $("fumes-range").textContent = range(fumes);
+  $("room-range").textContent = range(room);
+}
+const MEANING = [{}, {}];
+for (const [zone, addr, text, evidence] of CFG.addresses || []) MEANING[zone][addr] = [text, evidence];
+function renderMemory() {
+  const onlyKnown = $("only-known").checked;
+  ["ram", "eeprom"].forEach((name, zone) => {
+    let rows = "";
+    for (let a = 0; a < 256; a++) {
+      const m = MEANING[zone][a];
+      if (onlyKnown && !m) continue;
+      const v = byte(zone, a);
+      const cls = (v === null ? "unknown " : "") + (m && m[0].startsWith("NEVER") ? "danger" : "");
+      const hex = a.toString(16).padStart(2, "0").toUpperCase();
+      const val = v === null ? "–" : `${v.toString(16).padStart(2, "0").toUpperCase()}  ${v}`;
+      rows += `<tr class="${cls}"><td class="addr">0x${hex}</td><td class="val">${val}</td><td>${m ? `${m[0]} <span class="note">${m[1]}</span>` : ""}</td></tr>`;
+    }
+    $(name).innerHTML = rows;
+  });
+}
+$("only-known").onchange = () => S && renderMemory();
+
+// ---- Log, from the web server of ESPHome ----
+function startLog() {
+  if (startLog.on) return;
+  startLog.on = true;
+  const src = new EventSource("/events");
+  src.addEventListener("log", e => {
+    const log = $("log");
+    const end = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+    log.textContent += e.data.replace(/\x1b\[[0-9;]*m/g, "") + "\n";
+    if (log.textContent.length > 60000) log.textContent = log.textContent.slice(-40000);
+    if (end) log.scrollTop = log.scrollHeight;
+  });
+}
+
+// ---- Views ----
+function show(pro) {
+  $("simple").classList.toggle("hidden", pro);
+  $("pro").classList.toggle("hidden", !pro);
+  $("tab-simple").setAttribute("aria-pressed", String(!pro));
+  $("tab-pro").setAttribute("aria-pressed", String(pro));
+  if (pro) startLog();
+  if (S) pro ? renderPro() : renderSimple();
+}
+const PRO = new URLSearchParams(location.search).has("pro");
+if (PRO) document.body.classList.add("pro");
+$("tab-simple").onclick = () => show(false);
+$("tab-pro").onclick = () => show(true);
+
+// ---- Polling ----
+async function poll() {
+  try {
+    const r = await fetch("/novalink/state", { cache: "no-store" });
+    S = await r.json();
+    renderSimple();
+    if (!$("pro").classList.contains("hidden")) renderPro();
+  } catch (e) {
+    $("dot").classList.remove("up");
+    $("sentence").textContent = t("failed");
+  }
+}
+buildControls();
+show(PRO);
+poll();
+setInterval(poll, 3000);
+</script>
+</body>
+</html>

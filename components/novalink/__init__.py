@@ -22,6 +22,7 @@ from esphome.core import CORE, coroutine_with_priority
 from esphome.coroutine import CoroPriority
 import esphome.final_validate as fv
 
+from . import web
 from .boards import BLOCKED_WRITES, BOARD_GENERIC, BOARDS
 from .const import (
     CONF_ALLOW_CUSTOM_WRITES,
@@ -129,6 +130,8 @@ CONFIG_SCHEMA = cv.All(
             ): cv.positive_time_period_milliseconds,
             cv.Optional(CONF_EEPROM_DAILY_LIMIT, default=50): cv.int_range(0, 65535),
             cv.Optional(CONF_PROTECTION, default={}): PROTECTION_SCHEMA,
+            # Stove page at http://<board>/novalink, through `web_server:`
+            cv.Optional(web.CONF_WEB_PAGE, default=False): web.web_page_schema,
         }
     )
     .extend(cv.COMPONENT_SCHEMA)
@@ -160,6 +163,7 @@ def _final_validate(config):
             f"'thermostat_setpoint' (platform {DOMAIN}), or set '{CONF_FALLBACK}: {FALLBACK_STOP}'",
             path=[CONF_PROTECTION, CONF_FALLBACK],
         )
+    web.final_validate(config)
     return config
 
 
@@ -227,9 +231,10 @@ async def to_code(config):
             protection[CONF_FALLBACK_SETPOINT],
         )
     )
+    room = _configured_address("room_temperature", [("sensor", "room_temperature")])
     cg.add(
         var.set_protection_addresses(
-            *_configured_address("room_temperature", [("sensor", "room_temperature")]),
+            *room,
             *_configured_address(
                 "stove_state",
                 [
@@ -243,6 +248,8 @@ async def to_code(config):
     if CONF_TERM_SWITCH in protection:
         term = await cg.get_variable(protection[CONF_TERM_SWITCH])
         cg.add(var.set_term_switch(term))
+    fumes = _configured_address("fumes_temperature", [("sensor", "fumes_temperature")])
+    await web.to_code(config, var, room, fumes)
     CORE.add_job(_size_lists)
 
 
