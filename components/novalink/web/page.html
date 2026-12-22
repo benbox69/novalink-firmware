@@ -251,13 +251,14 @@ tr.danger td { color: var(--stop); font-weight: 600; }
     <div class="bar">
       <div class="zones"><button id="zone-0" aria-pressed="true">RAM</button><button id="zone-1" aria-pressed="false">EEPROM</button></div>
       <button id="reread" class="pill"></button>
+      <button id="download" class="pill" data-t="download">Download (CSV)</button>
       <label><input type="checkbox" id="only-known" checked> <span data-t="onlyknown">Known addresses only</span></label>
     </div>
     <div class="table" tabindex="0"><table>
       <thead><tr><th data-t="addr">Address</th><th>Dec</th><th>Hex</th><th data-t="meaning">Meaning</th></tr></thead>
       <tbody id="memory"></tbody>
     </table></div>
-    <p class="note" data-t="unread">A dash means the address has not been read since the board started.</p>
+    <p class="note num" id="read-note"></p>
   </section>
 </main>
 
@@ -294,7 +295,8 @@ const T = FR ? {
   last: "Dernière protection", none: "Aucune", writes: "Écritures EEPROM", uptime: "Démarrée depuis", alarm_code: "Code d'alarme", y: "Oui", n: "Non",
   log: "Journal en direct", log_empty: "En attente du premier message…", memory: "Mémoire du poêle", reread: "Tout relire", dumping: "Lecture en cours…",
   onlyknown: "Adresses connues seulement", addr: "Adresse", meaning: "Signification", M: "mesuré", E: "autre projet", "?": "supposé",
-  unread: "Un tiret indique une adresse qui n'a pas été lue depuis le démarrage de la carte.",
+  download: "Télécharger (CSV)", partial: "%s adresses lues sur 508 depuis le démarrage de la carte. Touchez « Tout relire » avant de télécharger pour avoir toute la mémoire.",
+  complete: "Toute la mémoire a été lue. Seules les adresses suivies sont relues en continu.",
 } : {
   advanced: "Advanced view", save: "Save %s°", on: "Switch on", off: "Switch off", ack: "Acknowledge the alarm", wait: "Please wait…",
   ask_on: "Switch the stove on?", ask_off: "Switch the stove off?", ask_ack: "Acknowledge the alarm?", ask_power: "Change to power %s?",
@@ -311,7 +313,9 @@ const T = FR ? {
   chart: "Fumes and room temperature", ago: "%s ago", now: "now", collecting: "The chart is filling: one point a minute",
   board: "Board", port: "Port", link: "Link with the stove", armed: "Protection armed", alive: "NovaLink integration present", fallback: "Protection without NovaLink",
   last: "Last protection", none: "None", writes: "EEPROM writes", uptime: "Up for", alarm_code: "Alarm code", y: "Yes", n: "No",
-  log_empty: "Waiting for the first message…", reread: "Read everything again", dumping: "Reading…", M: "measured", E: "other project", "?": "a guess",
+  log_empty: "Waiting for the first message…", reread: "Read everything again", dumping: "Reading…",
+  partial: "%s of 508 addresses read since the board started. Press “Read everything again” before downloading to get the whole memory.",
+  complete: "The whole memory was read. Only the addresses in use are read again continuously.", M: "measured", E: "other project", "?": "a guess",
 };
 const t = (k, v) => String(T[k] === undefined ? k : T[k]).replace("%s", v);
 const $ = id => document.getElementById(id);
@@ -493,6 +497,10 @@ function renderPro() {
     fact("writes", S.eeprom_writes) + fact("uptime", duration(S.uptime)) + fact("board", CFG.board) + fact("port", CFG.port));
   $("reread").disabled = S.dump;
   $("reread").textContent = t(S.dump ? "dumping" : "reread");
+  // 0x80 and 0xA0 are never read, in either zone: 508 readable addresses
+  const read = (S.ram + S.eeprom).match(/../g).filter(h => h !== "..").length;
+  $("download").disabled = S.dump || !read;
+  $("read-note").textContent = read < 508 ? t("partial", read) : t("complete");
   renderChart();
   renderMemory();
 }
@@ -542,6 +550,27 @@ function renderMemory() {
   }
   setHtml("memory", rows);
 }
+/** Both zones, all 512 addresses; an address that was not read has empty values */
+function memoryCsv() {
+  const quote = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  const hex = n => "0x" + n.toString(16).padStart(2, "0").toUpperCase();
+  const lines = ["zone,address_hex,address_dec,value_dec,value_hex,meaning"];
+  ["RAM", "EEPROM"].forEach((name, z) => {
+    for (let a = 0; a < 256; a++) {
+      const v = byte(z, a), m = MEANING[z][a];
+      lines.push([name, hex(a), a, v === null ? "" : v, v === null ? "" : hex(v), m ? quote(m[0]) : ""].join(","));
+    }
+  });
+  return lines.join("\n") + "\n";
+}
+$("download").onclick = () => {
+  const now = new Date(), two = n => String(n).padStart(2, "0");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([memoryCsv()], { type: "text/csv;charset=utf-8" }));
+  link.download = `novalink_${CFG.board}_${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}_${two(now.getHours())}${two(now.getMinutes())}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+};
 $("only-known").onchange = () => S && renderMemory();
 [0, 1].forEach(z => $("zone-" + z).onclick = () => {
   zone = z;
