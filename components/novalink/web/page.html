@@ -31,12 +31,11 @@ button:disabled { cursor: default; }
 .num { font-variant-numeric: tabular-nums; }
 
 header { display: flex; align-items: center; gap: 10px; max-width: 1040px; margin: 0 auto; padding: 18px 20px 14px; }
-header svg { width: 24px; height: 24px; flex: none; }
+header svg { width: 26px; height: 26px; flex: none; }
 header h1 { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 700; }
-nav { display: none; padding: 4px; border-radius: 999px; background: var(--key); }
-body.pro nav { display: flex; }
-nav button { padding: 7px 18px; border-radius: 999px; background: none; font-weight: 600; }
-nav button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+#advanced { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--key); }
+#advanced svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#advanced[aria-pressed="true"] .open, #advanced[aria-pressed="false"] .close { display: none; }
 main { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--lift); }
 
@@ -127,7 +126,7 @@ dialog menu .wide { padding: 16px; font-size: 1.15rem; }
 #now .dot.burning { background: var(--go); } #now .dot.starting { background: var(--fire); } #now .dot.fault { background: var(--stop); }
 #now strong { display: block; font-size: 1.7rem; line-height: 1.2; }
 #now span { color: var(--soft); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 18px; margin-bottom: 20px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 18px; margin-bottom: 20px; }
 .tiles dt { color: var(--soft); font-size: .95rem; }
 .tiles dd { margin: 0; font-size: 2.1rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
 .tiles small { margin-left: 4px; font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--soft); }
@@ -169,10 +168,9 @@ tr.danger td { color: var(--stop); font-weight: 600; }
 <header>
   <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f26a1b" d="M17 30C7 30 4 21 9 13c1 4 4 4 4 1 0-6 4-9 6-13 1 8 9 11 8 20-1 6-5 9-10 9z"/><path fill="#ffc84a" d="M17 30c-5 0-7-5-4-9 1 2 3 2 3 0 0-3 2-4 3-6 1 4 4 6 3 10 0 3-2 5-5 5z"/></svg>
   <h1 id="title">Stove</h1>
-  <nav aria-label="View">
-    <button id="tab-simple" data-t="tab_stove">Stove</button>
-    <button id="tab-pro">Pro</button>
-  </nav>
+  <button id="advanced" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g class="open"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></g><path class="close" d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
 </header>
 
 <main id="simple">
@@ -278,7 +276,7 @@ const X100 = CFG.board === "x100_evo";
 
 const FR = (navigator.language || "").toLowerCase().startsWith("fr");
 const T = FR ? {
-  tab_stove: "Poêle", room_in: "Dans la pièce", room: "Pièce", wanted: "Température souhaitée", power: "Puissance", gentle: "Doux", strong: "Pleine puissance",
+  advanced: "Vue avancée", room_in: "Dans la pièce", room: "Pièce", wanted: "Température souhaitée", power: "Puissance", gentle: "Doux", strong: "Pleine puissance",
   colder: "Moins chaud", warmer: "Plus chaud", save: "Enregistrer %s°", yes: "Oui", no: "Non", on: "Allumer", off: "Éteindre", ack: "Acquitter l'alarme", wait: "Patientez…",
   ask_on: "Allumer le poêle ?", ask_off: "Éteindre le poêle ?", ask_ack: "Acquitter l'alarme ?", ask_power: "Passer en puissance %s ?",
   ask_dump: "Relire toute la mémoire ?", dump_d: "Environ une minute, sans rien écrire.",
@@ -298,7 +296,7 @@ const T = FR ? {
   onlyknown: "Adresses connues seulement", addr: "Adresse", meaning: "Signification", M: "mesuré", E: "autre projet", "?": "supposé",
   unread: "Un tiret indique une adresse qui n'a pas été lue depuis le démarrage de la carte.",
 } : {
-  save: "Save %s°", on: "Switch on", off: "Switch off", ack: "Acknowledge the alarm", wait: "Please wait…",
+  advanced: "Advanced view", save: "Save %s°", on: "Switch on", off: "Switch off", ack: "Acknowledge the alarm", wait: "Please wait…",
   ask_on: "Switch the stove on?", ask_off: "Switch the stove off?", ask_ack: "Acknowledge the alarm?", ask_power: "Change to power %s?",
   ask_dump: "Read the whole memory again?", dump_d: "About a minute, nothing is written.",
   sent: "Sent to the stove", failed: "Failed: the command was not accepted", offline: "The board does not answer", offline_d: "Trying again in a few seconds.",
@@ -563,20 +561,19 @@ function startLog() {
 }
 
 // ---- Views and polling ----
-let pro = new URLSearchParams(location.search).has("pro");
-document.body.classList.toggle("pro", pro);
+let pro = new URLSearchParams(location.search).has("pro");  // ?pro opens the advanced view directly
 function render() { pro ? renderPro() : renderSimple(); }
 function show(p) {
   pro = p;
   $("simple").classList.toggle("hidden", p);
   $("pro").classList.toggle("hidden", !p);
-  $("tab-simple").setAttribute("aria-pressed", String(!p));
-  $("tab-pro").setAttribute("aria-pressed", String(p));
+  $("advanced").setAttribute("aria-pressed", String(p));
   if (p) startLog();
   render();
 }
-$("tab-simple").onclick = () => show(false);
-$("tab-pro").onclick = () => show(true);
+$("advanced").title = t("advanced");
+$("advanced").setAttribute("aria-label", t("advanced"));
+$("advanced").onclick = () => { show(!pro); scrollTo(0, 0); };
 async function poll() {
   try {
     const r = await fetch("/novalink/state", { cache: "no-store" });

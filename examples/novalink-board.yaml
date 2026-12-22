@@ -34,7 +34,7 @@ wifi:
 
 captive_portal:
 
-# Stove page at http://novalink.local/novalink (add ?pro for the memory table, chart and log)
+# Stove page at http://novalink.local/novalink (the icon at the top opens the advanced view: chart, log, memory)
 web_server:
   version: 3
   auth:
