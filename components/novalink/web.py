@@ -33,7 +33,7 @@ SENSORS = {
     "alarm_code": (1, 0),
 }
 
-# What each address means, for the memory table of the Pro view: (zone, address, meaning, evidence)
+# What each address means, for the memory table of the advanced view: (zone, address, meaning, evidence)
 # Evidence: "M" measured on that board, "E" external source only, "?" a guess.
 ADDRESSES = {
     BOARD_X100_EVO: [

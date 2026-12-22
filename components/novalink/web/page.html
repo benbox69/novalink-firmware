@@ -4,90 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stove</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f26a1b' d='M17 30C7 30 4 21 9 13c1 4 4 4 4 1 0-6 4-9 6-13 1 8 9 11 8 20-1 6-5 9-10 9z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23164a50'/%3E%3Cpath fill='%23ffb22e' d='M16 27c-7 0-9-7-5-12 1 3 3 3 3 0 0-5 3-7 4-10 1 6 7 8 6 15-1 4-4 7-8 7z'/%3E%3C/svg%3E">
 <style>
-/* Served by the board, works without internet: system fonts only, no external file */
+/* Served by the board, works without internet: system fonts only, no external file.
+   The stove stands in a room: petrol wall, wooden floor, and the light of the fire on both. */
 :root {
   color-scheme: light dark;
-  --bg: #f2efea; --card: #fff; --ink: #211d19; --soft: #6f675e; --line: #e4ddd3; --key: #ece6dd;
-  --fire: #f26a1b; --go: #1b7f45; --stop: #b3261e; --wait: #a8590a; --room: #2563c9;
-  --lift: 0 1px 2px rgba(74, 48, 20, .06), 0 10px 30px rgba(74, 48, 20, .07);
+  --wall: #164a50; --wall-low: #0f383d; --on-wall: #f1f7f6; --on-wall-soft: #a9c8c8;
+  --page: #edf2f2; --ink: #12292d; --soft: #597074; --line: #cfdcdc; --well: #dde7e7;
+  --amber: #ffb22e; --amber-ink: #2f1d00; --fire: #dd5a12; --room: #1f7f8a; --known: #1f7f8a; --banned: #b3261e;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171311; --card: #231d1a; --ink: #f6efe7; --soft: #b0a396; --line: #3a312b; --key: #372e28;
-    --fire: #ff8a3c; --go: #23874d; --stop: #c5382f; --wait: #b8660f; --room: #82b1ff;
-    --lift: none;
-  }
+  :root { --page: #0d1b1d; --ink: #e6f0ef; --soft: #92abad; --line: #24393c; --well: #1a2e31; --wall: #123f45; --wall-low: #0c2c30;
+    --fire: #ff8b45; --room: #5cc3cf; --known: #1c5f68; --banned: #8c2a23; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
-  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
-button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button:active:not(:disabled) { transform: scale(.98); }
-button:disabled { cursor: default; }
-:focus-visible { outline: 3px solid var(--fire); outline-offset: 3px; }
+body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink);
+  font: 16px/1.45 "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; opacity: .45; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .hidden { display: none !important; }
 .num { font-variant-numeric: tabular-nums; }
+.inner { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
-header { display: flex; align-items: center; gap: 10px; max-width: 1040px; margin: 0 auto; padding: 18px 20px 14px; }
-header svg { width: 26px; height: 26px; flex: none; }
-header h1 { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 700; }
-#advanced { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--key); }
-#advanced svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+header { position: absolute; inset: 0 0 auto; z-index: 2; color: var(--on-wall); }
+header .inner { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+header h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+#advanced { display: grid; place-items: center; width: 46px; height: 46px; margin-right: -11px; padding: 0; border-radius: 12px; }
+#advanced:hover { background: rgba(255, 255, 255, .1); }
+#advanced svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #advanced[aria-pressed="true"] .open, #advanced[aria-pressed="false"] .close { display: none; }
-main { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--lift); }
 
-/* ---- Simple view ---- */
-#simple { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 520px; }
-#hero { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 22px; text-align: center; }
-#hero::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 1.5s;
-  background: radial-gradient(circle at 50% 34%, rgba(255, 138, 40, .42), rgba(255, 150, 60, .13) 42%, transparent 72%); }
-#hero.starting::before { opacity: .5; }
-#hero.burning::before { opacity: 1; }
-#hero > * { position: relative; }
-#stove { display: block; width: min(270px, 74%); margin: 0 auto; overflow: visible; }
-#sentence { margin: 14px 0 4px; font-size: 1.85rem; font-weight: 750; line-height: 1.2; letter-spacing: -.015em; }
-#detail { margin: 0 auto 20px; max-width: 34ch; min-height: 1.45em; font-size: 1.08rem; color: var(--soft); }
-.wide { display: block; width: 100%; padding: 19px; border-radius: 18px; font-size: 1.3rem; font-weight: 700; color: #fff; background: var(--go); }
-.wide.stop { background: var(--stop); }
-.wide.ack { background: var(--wait); }
-.wide:disabled { background: var(--key); color: var(--soft); }
-#main-action { margin-top: auto; }
+.action { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; padding: 0 30px; border-radius: 14px;
+  background: var(--amber); color: var(--amber-ink); font-size: 1.15rem; font-weight: 600; }
+.action svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.action.ack svg, .action.wait svg { display: none; }
+.action.quiet { background: var(--well); color: var(--ink); }
 
-#controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: stretch; }
-#controls .card { display: flex; flex-direction: column; justify-content: center; padding: 22px; text-align: center; }
-#controls h2 { margin: 0; font-size: 1.1rem; font-weight: 500; color: var(--soft); }
-.huge { font-size: 4.6rem; font-weight: 750; line-height: 1.12; letter-spacing: -.035em; }
-.stepper { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 4px; }
-.stepper .huge { min-width: 2.1em; }
-.stepper button { width: 68px; height: 68px; flex: none; border-radius: 50%; background: var(--key); font-size: 2.2rem; font-weight: 500; line-height: 1; }
-.stepper button:disabled { opacity: .4; }
-#save { margin-top: 16px; }
-@media (max-width: 420px) { .stepper { gap: 8px; } .stepper .huge { font-size: 4rem; } }
-.levels { display: grid; gap: 8px; margin-top: 14px; }
-.levels button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; height: 92px; padding: 10px 0;
-  border-radius: 16px; background: var(--key); font-size: 1.2rem; font-weight: 700; }
-.levels i { width: 14px; border-radius: 7px 7px 4px 4px; background: var(--soft); opacity: .45; }
-.levels button[aria-pressed="true"] { background: #f26a1b; color: #fff; }
-.levels button[aria-pressed="true"] i { background: #ffe0a3; opacity: 1; }
-.ends { display: flex; justify-content: space-between; margin: 8px 4px 0; font-size: .95rem; color: var(--soft); }
+/* ---- The room ---- */
+#hero { position: relative; overflow: hidden; color: var(--on-wall); background: linear-gradient(var(--wall), var(--wall-low)); --floor: 146px; }
+#hero::after { content: ""; position: absolute; inset: auto 0 0; height: var(--floor); border-top: 7px solid #0a282c;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .2) 0 2px, transparent 2px 150px), linear-gradient(#6d452b, #51311d); }
+#hero .inner { position: relative; z-index: 1; display: grid; justify-items: center; padding-top: 78px; padding-bottom: 24px; text-align: center; }
+#room { font-size: 6.2rem; font-weight: 300; line-height: 1; letter-spacing: -.05em; }
+#room small { margin-left: .06em; font-size: .4em; font-weight: 400; letter-spacing: 0; vertical-align: .95em; color: var(--on-wall-soft); }
+#sentence { margin: 10px 0 0; font-size: 1.4rem; font-weight: 600; line-height: 1.25; }
+#detail { margin: 3px auto 0; max-width: 32ch; min-height: 1.45em; color: var(--on-wall-soft); }
+.place { position: relative; width: 236px; margin-top: 58px; }
+.words { position: relative; z-index: 1; }
+.place::before { content: ""; position: absolute; inset: -75% -95% -45%; opacity: 0; transition: opacity 1.8s;
+  background: radial-gradient(closest-side, rgba(255, 160, 60, .5), rgba(255, 140, 50, .17) 48%, transparent); }
+.starting .place::before { opacity: .35; }
+.burning .place::before { opacity: 1; }
+#stove { position: relative; display: block; width: 100%; overflow: visible; }
+#main-action { width: 100%; max-width: 420px; margin-top: 20px; }
+#hero .action.off { background: #f3f7f6; color: #12292d; }
+#hero .action.wait, #hero .action:disabled { background: rgba(255, 255, 255, .16); color: var(--on-wall); opacity: 1; }
 @media (min-width: 860px) {
-  #simple { max-width: 1040px; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
-  #hero { padding: 32px; }
-  #stove { width: 320px; }
-  #sentence { font-size: 2.2rem; }
+  #hero { --floor: 104px; }
+  #hero .inner { grid-template: "words stove" 1fr "act stove" auto / 1fr 1fr; justify-items: start; min-height: 520px; padding-top: 92px; padding-bottom: 34px; text-align: left; }
+  .words { align-self: end; }
+  #room { font-size: 9.5rem; }
+  #sentence { margin-top: 16px; font-size: 1.9rem; }
+  #detail { margin-left: 0; font-size: 1.1rem; }
+  .place { grid-area: stove; place-self: end center; width: 340px; margin: 0; }
+  #main-action { grid-area: act; width: auto; min-width: 250px; margin: 26px 0 112px; }
 }
 
 /* ---- The drawing ---- */
-.fire, .embers, .smoke { opacity: 0; transition: opacity 1.4s; }
-.burning .fire { opacity: 1; }
-.starting .embers, .burning .embers { opacity: 1; }
+/* On a phone the text is above the stove: the pipe goes into the wall instead of up to the ceiling */
+.to-ceiling { display: none; }
+@media (min-width: 860px) { .to-ceiling { display: block; } .to-wall { display: none; } }
+.fire, .embers { opacity: 0; transition: opacity 1.4s; }
+.burning .fire, .starting .embers, .burning .embers { opacity: 1; }
 .starting .embers { animation: breathe 2.6s ease-in-out infinite; }
-.burning .smoke, .starting .smoke { opacity: 1; }
-.fault .panel { fill: #4a4441; }
-.fault .lamp { fill: #ff4a3d; animation: breathe 1.4s ease-in-out infinite; }
+.fault .panel { fill: #565a5b; }
+.fault .lamp { fill: #ff5a4d; animation: breathe 1.4s ease-in-out infinite; }
 .burning .lamp, .starting .lamp { fill: #7ee08f; }
 .flames { transform: scale(var(--size, 1)); transform-origin: 130px 196px; transition: transform 1.5s; }
 .flames path { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.1s ease-in-out infinite alternate; }
@@ -95,101 +88,130 @@ main { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; }
 .flames path:nth-child(3) { animation-duration: .9s; animation-delay: -.3s; }
 .flames path:nth-child(4) { animation-duration: .75s; animation-delay: -.6s; }
 .flames path:nth-child(5) { animation-duration: .6s; animation-delay: -.1s; }
-.smoke circle { fill: var(--soft); opacity: 0; transform-box: fill-box; transform-origin: center; animation: smoke 4.5s ease-out infinite; }
-.smoke circle:nth-child(2) { animation-delay: 1.5s; }
-.smoke circle:nth-child(3) { animation-delay: 3s; }
 @keyframes flicker { 0% { transform: scale(1.03, .93) skewX(-2deg); } 50% { transform: scale(.96, 1.05) skewX(1.5deg); } 100% { transform: scale(1, .98) skewX(3deg); } }
 @keyframes breathe { 50% { opacity: .35; } }
-@keyframes smoke { 0% { transform: translateY(6px) scale(.5); opacity: 0; } 25% { opacity: .3; } 100% { transform: translate(9px, -26px) scale(1.7); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #stove * { animation: none !important; } .smoke { display: none; } }
+@media (prefers-reduced-motion: reduce) { #stove * { animation: none !important; } }
+
+/* ---- Settings under the room ---- */
+#controls { display: grid; gap: 34px; padding-top: 30px; padding-bottom: 48px; }
+#controls section { min-width: 0; }
+.name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.name h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.name output { font-size: 2.5rem; font-weight: 400; line-height: 1.1; letter-spacing: -.03em; }
+.name output small { font-size: 1.05rem; letter-spacing: 0; color: var(--soft); }
+.scale { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 10px; margin-top: 14px; }
+.scale button { width: 48px; height: 48px; padding: 0; border-radius: 12px; background: var(--well); font-size: 1.6rem; line-height: 1; }
+.ruler { position: relative; height: 66px; }
+.ruler input { position: absolute; inset: 0 0 auto; width: 100%; height: 34px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.ruler input::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--room), var(--amber) var(--at), var(--well) var(--at)); }
+.ruler input::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--room), var(--amber) var(--at), var(--well) var(--at)); }
+.ruler input::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -9px; border: 3px solid var(--page); border-radius: 50%; background: var(--amber); box-shadow: 0 1px 5px rgba(0, 0, 0, .35); }
+.ruler input::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid var(--page); border-radius: 50%; background: var(--amber); box-shadow: 0 1px 5px rgba(0, 0, 0, .35); }
+#here { position: absolute; top: 28px; transform: translateX(-50%); padding-top: 9px; white-space: nowrap; font-size: .88rem; color: var(--soft); }
+#here::before { content: ""; position: absolute; top: 0; left: 50%; width: 2px; height: 10px; background: var(--room); }
+#decide { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 8px; }
+.stairs { display: flex; align-items: flex-end; gap: 8px; height: 96px; margin-top: 14px; }
+.stairs button { flex: 1; height: 100%; padding: 0; display: flex; align-items: flex-end; border-radius: 10px; }
+.stairs i { display: block; width: 100%; border-radius: 8px; background: var(--well); transition: background .3s; }
+.stairs button:hover:not(:disabled) i { box-shadow: inset 0 0 0 2px var(--amber); }
+.stairs .lit i { background: linear-gradient(var(--amber), #f08a1d); }
+@media (min-width: 860px) { #controls { grid-template-columns: 1fr 1fr; gap: 72px; padding-top: 36px; } }
 
 /* ---- Confirmation and message ---- */
-dialog { width: min(92vw, 400px); padding: 28px 24px 24px; border: 0; border-radius: 26px; background: var(--card); color: var(--ink); text-align: center;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, .35); }
-dialog::backdrop { background: rgba(28, 18, 10, .55); }
-dialog p { margin: 0 0 22px; font-size: 1.45rem; font-weight: 700; line-height: 1.25; }
-dialog small { display: block; margin: -14px 0 22px; color: var(--soft); }
+dialog { width: min(100vw - 24px, 460px); margin: auto auto 14px; padding: 26px; border: 0; border-radius: 22px; background: var(--page); color: var(--ink); }
+@media (min-width: 860px) { dialog { margin: auto; } }
+dialog::backdrop { background: rgba(4, 22, 25, .6); }
+dialog p { margin: 0 0 20px; font-size: 1.35rem; font-weight: 600; line-height: 1.3; }
+dialog small { display: block; margin: -14px 0 20px; color: var(--soft); }
 dialog small:empty { display: none; }
-dialog menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; }
-dialog menu .wide { padding: 16px; font-size: 1.15rem; }
-#no { background: var(--key); color: var(--ink); }
-#toast { position: fixed; left: 50%; bottom: 26px; z-index: 5; max-width: 90vw; padding: 13px 22px; border-radius: 999px; background: var(--ink); color: var(--bg);
+dialog menu { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin: 0; padding: 0; }
+#toast { position: fixed; left: 50%; bottom: 24px; z-index: 5; max-width: 90vw; padding: 13px 22px; border-radius: 12px; background: var(--ink); color: var(--page);
   font-weight: 600; opacity: 0; transform: translate(-50%, 20px); transition: .25s; pointer-events: none; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---- Pro view ---- */
-#pro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-#pro > .card { min-width: 0; padding: 22px; }
-#pro h2 { margin: 0 0 14px; font-size: 1.15rem; font-weight: 700; }
-#now { display: flex; align-items: center; gap: 16px; }
-#now .dot { width: 18px; height: 18px; flex: none; border-radius: 50%; background: var(--soft); }
-#now .dot.burning { background: var(--go); } #now .dot.starting { background: var(--fire); } #now .dot.fault { background: var(--stop); }
-#now strong { display: block; font-size: 1.7rem; line-height: 1.2; }
-#now span { color: var(--soft); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 18px; margin-bottom: 20px; }
-.tiles dt { color: var(--soft); font-size: .95rem; }
-.tiles dd { margin: 0; font-size: 2.1rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
-.tiles small { margin-left: 4px; font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--soft); }
-#chart { display: block; width: 100%; height: 230px; }
+/* ---- Advanced view ---- */
+.strip { color: var(--on-wall); background: linear-gradient(var(--wall), var(--wall-low)); }
+.strip .inner { padding-top: 84px; padding-bottom: 26px; }
+#now-name { font-size: 1.7rem; font-weight: 600; line-height: 1.2; }
+#now-detail { min-height: 1.45em; color: var(--on-wall-soft); }
+.values { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 18px 24px; margin: 20px 0 0; }
+.values dt { font-size: .9rem; color: var(--on-wall-soft); }
+.values dd { margin: 0; font-size: 2rem; font-weight: 300; line-height: 1.2; }
+.values small { margin-left: 5px; font-size: .95rem; font-weight: 400; color: var(--on-wall-soft); }
+[role="tablist"] { display: flex; gap: clamp(16px, 5vw, 26px); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+[role="tab"] { flex: none; padding: 17px 0 14px; border-bottom: 3px solid transparent; font-weight: 600; color: var(--soft); }
+[role="tab"][aria-selected="true"] { color: var(--ink); border-color: var(--amber); }
+[role="tab"]:focus-visible { outline-offset: -3px; }
+[role="tabpanel"] { padding: 24px 0 48px; }
+#chart { display: block; width: 100%; height: 300px; }
 #chart text { fill: var(--soft); font-size: 12px; }
 #chart .grid { stroke: var(--line); }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; color: var(--soft); font-size: .95rem; }
-.legend i { display: inline-block; width: 16px; height: 4px; margin-right: 7px; border-radius: 2px; vertical-align: middle; }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 34px; margin: 0; }
-.facts div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; color: var(--soft); }
+.legend i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; }
+.facts { max-width: 620px; margin: 0; }
+.facts div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .facts dt { color: var(--soft); }
 .facts dd { margin: 0; font-weight: 600; text-align: right; }
-#log { height: 260px; margin: 0; padding: 14px; overflow: auto; border-radius: 14px; background: var(--bg);
-  font: .8rem/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-#log:empty::before { content: attr(data-empty); color: var(--soft); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 14px; }
-.pill { padding: 10px 18px; border-radius: 999px; background: var(--key); font-weight: 600; }
-.pill:disabled { opacity: .5; }
-.zones { display: flex; padding: 4px; border-radius: 999px; background: var(--key); }
-.zones button { padding: 7px 16px; border-radius: 999px; background: none; font-weight: 600; }
-.zones button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
-.bar label { display: flex; align-items: center; gap: 8px; color: var(--soft); }
-input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--fire); }
-.table { max-height: 520px; overflow: auto; border-radius: 14px; border: 1px solid var(--line); }
-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-th { position: sticky; top: 0; background: var(--card); color: var(--soft); font-weight: 600; box-shadow: 0 1px var(--line); }
-th, td { padding: 8px 14px; text-align: left; }
-tr + tr td { border-top: 1px solid var(--line); }
-td.code { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
-tr.unknown td { color: var(--soft); }
-tr.danger td { color: var(--stop); font-weight: 600; }
-.proof { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--key); color: var(--soft); font-size: .8rem; font-weight: 500; white-space: nowrap; }
-.proof.M { color: var(--go); }
-@media (prefers-color-scheme: dark) { .proof.M { color: #6fd596; } tr.danger td { color: #ff8b81; } }
-.note { margin: 14px 0 0; color: var(--soft); font-size: .92rem; }
+#log { height: min(60vh, 520px); margin: 0; padding: 16px; overflow: auto; border-radius: 14px; background: #0c2529; color: #cfe3e2;
+  font: .8rem/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#log:empty::before { content: attr(data-empty); opacity: .7; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+.bar button { min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--well); font-weight: 600; }
+.bar .zone { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.bar .zone[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+.bar span { flex: 1; }
+.memory { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+#cells { display: grid; grid-template-columns: repeat(17, minmax(0, 1fr)); gap: 2px; font: 10px/1 ui-monospace, Menlo, Consolas, monospace; }
+#cells > * { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border-radius: 4px; font: inherit; color: var(--soft); }
+#cells button { background: var(--well); }
+#cells .meant { background: var(--known); color: #fff; }
+#cells .moved { box-shadow: 0 0 0 2px var(--amber); }
+#cells .banned { background: var(--banned); color: #fff; }
+#cells .chosen { background: var(--ink); color: var(--page); }
+@media (min-width: 860px) { .memory { grid-template-columns: 560px minmax(0, 1fr); gap: 40px; } #cells { font-size: 13px; gap: 3px; } }
+#cell-name { margin: 0; font-size: 1.3rem; font-weight: 600; }
+#cell-value { margin: 4px 0 0; font-size: 1.05rem; }
+#cell-meaning { margin: 4px 0 18px; min-height: 1.45em; color: var(--soft); }
+.key { list-style: none; margin: 0; padding: 0; color: var(--soft); }
+.key li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.key i { width: 15px; height: 15px; flex: none; border-radius: 4px; background: var(--well); }
+.key .a { background: var(--known); } .key .b { box-shadow: 0 0 0 2px var(--amber); } .key .c { background: var(--banned); }
+.note { margin: 16px 0 0; max-width: 60ch; color: var(--soft); }
 </style>
 </head>
 <body>
-<header>
-  <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f26a1b" d="M17 30C7 30 4 21 9 13c1 4 4 4 4 1 0-6 4-9 6-13 1 8 9 11 8 20-1 6-5 9-10 9z"/><path fill="#ffc84a" d="M17 30c-5 0-7-5-4-9 1 2 3 2 3 0 0-3 2-4 3-6 1 4 4 6 3 10 0 3-2 5-5 5z"/></svg>
+<header><div class="inner">
   <h1 id="title">Stove</h1>
   <button id="advanced" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><g class="open"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></g><path class="close" d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
-</header>
+</div></header>
 
 <main id="simple">
-  <section class="card" id="hero">
-    <svg id="stove" viewBox="0 0 260 290" aria-hidden="true">
+  <div id="hero"><div class="inner">
+    <div class="words">
+      <div class="num" id="room" aria-label="Room temperature" data-l="room_in">–</div>
+      <p id="sentence" aria-live="polite">…</p>
+      <p id="detail"></p>
+    </div>
+    <div class="place"><svg id="stove" viewBox="24 38 212 248" aria-hidden="true">
       <defs>
         <linearGradient id="iron" x1="0" x2="1"><stop offset="0" stop-color="#26221f"/><stop offset=".5" stop-color="#453e39"/><stop offset="1" stop-color="#26221f"/></linearGradient>
-        <linearGradient id="left" x1="0" x2="1"><stop offset="0" stop-color="#7d2018"/><stop offset=".45" stop-color="#b9382a"/><stop offset="1" stop-color="#8d271d"/></linearGradient>
+        <linearGradient id="pipe" x1="0" x2="1"><stop offset="0" stop-color="#2a2725"/><stop offset=".4" stop-color="#5c5652"/><stop offset="1" stop-color="#2a2725"/></linearGradient>
+        <linearGradient id="enamel" x1="0" x2="1"><stop offset="0" stop-color="#7d2018"/><stop offset=".45" stop-color="#b9382a"/><stop offset="1" stop-color="#8d271d"/></linearGradient>
         <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241b17"/><stop offset="1" stop-color="#0d0908"/></linearGradient>
         <radialGradient id="blaze" cx=".5" cy=".86" r=".85"><stop offset="0" stop-color="#ffab3d" stop-opacity=".95"/><stop offset=".55" stop-color="#e2550c" stop-opacity=".45"/><stop offset="1" stop-color="#a32c00" stop-opacity="0"/></radialGradient>
+        <radialGradient id="spill"><stop offset="0" stop-color="#ffb04a" stop-opacity=".6"/><stop offset="1" stop-color="#ff9a3a" stop-opacity="0"/></radialGradient>
         <linearGradient id="tongue" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a26"/><stop offset="1" stop-color="#ee4a0c"/></linearGradient>
         <clipPath id="window"><rect x="85" y="75" width="90" height="129" rx="6"/></clipPath>
       </defs>
-      <ellipse cx="130" cy="281" rx="96" ry="6" fill="#000" opacity=".13"/>
-      <g class="smoke"><circle cx="130" cy="6" r="7"/><circle cx="130" cy="6" r="7"/><circle cx="130" cy="6" r="7"/></g>
-      <rect x="118" y="12" width="24" height="32" fill="#5d554f"/><rect x="115" y="12" width="30" height="6" rx="3" fill="#7a716a"/>
-      <rect x="58" y="264" width="18" height="16" rx="3" fill="#1b1816"/><rect x="184" y="264" width="18" height="16" rx="3" fill="#1b1816"/>
-      <path class="panel" d="M58 50h22v218H58c-7 0-12-5-12-12V62c0-7 5-12 12-12z" fill="url(#left)"/>
-      <path class="panel" d="M180 50h22c7 0 12 5 12 12v194c0 7-5 12-12 12h-22z" fill="url(#left)"/>
+      <path d="M22 268h216l16 16H6z" fill="#23292b"/><path d="M6 284h248v5H6z" fill="#171b1c"/>
+      <ellipse class="fire" cx="130" cy="279" rx="150" ry="20" fill="url(#spill)"/>
+      <g class="to-ceiling"><rect x="116" y="-900" width="28" height="942" fill="url(#pipe)"/><rect x="112" y="28" width="36" height="7" rx="2" fill="#6b645f"/></g>
+      <g class="to-wall"><circle cx="130" cy="16" r="21" fill="#0b2529"/><circle cx="130" cy="15" r="19" fill="#4a4541"/><path d="M116 42V16a14 14 0 0 1 28 0v26z" fill="url(#pipe)"/></g>
+      <rect x="58" y="262" width="18" height="16" rx="3" fill="#131110"/><rect x="184" y="262" width="18" height="16" rx="3" fill="#131110"/>
+      <path class="panel" d="M58 50h22v218H58c-7 0-12-5-12-12V62c0-7 5-12 12-12z" fill="url(#enamel)"/>
+      <path class="panel" d="M180 50h22c7 0 12 5 12 12v194c0 7-5 12-12 12h-22z" fill="url(#enamel)"/>
       <rect x="72" y="50" width="116" height="218" fill="url(#iron)"/>
       <rect x="38" y="40" width="184" height="15" rx="6" fill="#35302c"/><rect x="44" y="42" width="172" height="3" rx="1.5" fill="#fff" opacity=".16"/>
       <circle class="lamp" cx="130" cy="63" r="2.6" fill="#77706a"/>
@@ -209,62 +231,69 @@ tr.danger td { color: var(--stop); font-weight: 600; }
       </g>
       <rect x="176" y="126" width="5" height="34" rx="2.5" fill="#a39a92"/>
       <g fill="#14110f"><rect x="92" y="224" width="76" height="4" rx="2"/><rect x="92" y="233" width="76" height="4" rx="2"/><rect x="92" y="242" width="76" height="4" rx="2"/><rect x="92" y="251" width="76" height="4" rx="2"/></g>
-    </svg>
-    <p id="sentence" aria-live="polite">…</p>
-    <p id="detail"></p>
-    <button id="main-action" class="wide" disabled>…</button>
-  </section>
-  <div id="controls">
-    <section class="card" id="room-box">
-      <h2 data-t="room_in">In the room</h2>
-      <div class="huge num" id="room">–</div>
-    </section>
-    <section class="card" id="setpoint-box">
-      <h2 data-t="wanted">Wanted temperature</h2>
-      <div class="stepper">
+    </svg></div>
+    <button id="main-action" class="action" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg><span id="action-name">…</span></button>
+  </div></div>
+
+  <div id="controls" class="inner">
+    <section id="setpoint-box">
+      <div class="name"><h2 data-t="wanted">Wanted temperature</h2><output class="num" id="setpoint">–</output></div>
+      <div class="scale">
         <button id="minus" aria-label="Colder" data-l="colder">−</button>
-        <span class="huge num" id="setpoint" aria-live="polite">–</span>
+        <div class="ruler"><input type="range" id="slider" aria-label="Wanted temperature" data-l="wanted"><span id="here" class="num"></span></div>
         <button id="plus" aria-label="Warmer" data-l="warmer">+</button>
       </div>
-      <button id="save" class="wide hidden"></button>
+      <div id="decide" class="hidden"><button id="undo" class="action quiet" data-t="undo">Undo</button><button id="save" class="action"></button></div>
     </section>
-    <section class="card" id="power-box">
-      <h2 data-t="power">Power</h2>
-      <div class="levels" id="levels"></div>
-      <div class="ends"><span data-t="gentle">Gentle</span><span data-t="strong">Full power</span></div>
+    <section id="power-box">
+      <div class="name"><h2 data-t="power">Power</h2><output class="num" id="power">–</output></div>
+      <div class="stairs" id="levels"></div>
     </section>
   </div>
 </main>
 
 <main id="pro" class="hidden">
-  <section class="card" id="now"><i class="dot" id="now-dot"></i><div><strong id="now-name">…</strong><span class="num" id="now-detail"></span></div></section>
-  <section class="card">
-    <h2 data-t="temperatures">Temperatures and power</h2>
-    <dl class="tiles num" id="tiles"></dl>
-    <svg id="chart" role="img" aria-label="Fumes and room temperature" data-l="chart"></svg>
-    <div class="legend"><span><i style="background:var(--fire)"></i><span data-t="fumes">Fumes</span></span><span><i style="background:var(--room)"></i><span data-t="room">Room</span></span><span id="chart-note"></span></div>
-  </section>
-  <section class="card"><h2 data-t="protection">Board and protection</h2><dl class="facts num" id="facts"></dl></section>
-  <section class="card"><h2 data-t="log">Live log</h2><pre id="log" tabindex="0" data-empty="Waiting for the first message…"></pre></section>
-  <section class="card">
-    <h2 data-t="memory">Stove memory</h2>
-    <div class="bar">
-      <div class="zones"><button id="zone-0" aria-pressed="true">RAM</button><button id="zone-1" aria-pressed="false">EEPROM</button></div>
-      <button id="reread" class="pill"></button>
-      <button id="download" class="pill" data-t="download">Download (CSV)</button>
-      <label><input type="checkbox" id="only-known" checked> <span data-t="onlyknown">Known addresses only</span></label>
+  <div class="strip"><div class="inner">
+    <div id="now-name">…</div><div class="num" id="now-detail"></div>
+    <dl class="values num" id="tiles"></dl>
+  </div></div>
+  <div class="inner">
+    <div role="tablist" id="tabs">
+      <button role="tab" id="tab-0" aria-controls="panel-0" data-t="tab_chart">Chart</button>
+      <button role="tab" id="tab-1" aria-controls="panel-1" data-t="tab_memory">Memory</button>
+      <button role="tab" id="tab-2" aria-controls="panel-2" data-t="tab_log">Log</button>
+      <button role="tab" id="tab-3" aria-controls="panel-3" data-t="tab_board">Board</button>
     </div>
-    <div class="table" tabindex="0"><table>
-      <thead><tr><th data-t="addr">Address</th><th>Dec</th><th>Hex</th><th data-t="meaning">Meaning</th></tr></thead>
-      <tbody id="memory"></tbody>
-    </table></div>
-    <p class="note num" id="read-note"></p>
-  </section>
+    <section role="tabpanel" id="panel-0" aria-labelledby="tab-0">
+      <svg id="chart" role="img" aria-label="Fumes and room temperature" data-l="chart"></svg>
+      <div class="legend"><span><i style="background:var(--fire)"></i><span data-t="fumes">Fumes</span></span><span><i style="background:var(--room)"></i><span data-t="room">Room</span></span><span id="chart-note"></span></div>
+    </section>
+    <section role="tabpanel" id="panel-1" aria-labelledby="tab-1">
+      <div class="bar">
+        <button id="zone-0" class="zone" aria-pressed="true">RAM</button><button id="zone-1" class="zone" aria-pressed="false">EEPROM</button><span></span>
+        <button id="reread"></button><button id="download" data-t="download">Download (CSV)</button>
+      </div>
+      <div class="memory">
+        <div id="cells"></div>
+        <div>
+          <p id="cell-name"></p><p id="cell-value" class="num"></p><p id="cell-meaning"></p>
+          <ul class="key">
+            <li><i class="a"></i><span data-t="key_known">Known meaning</span></li>
+            <li><i class="b"></i><span data-t="key_moved">Changed since this page was opened</span></li>
+            <li><i class="c"></i><span data-t="key_banned">Never to be written</span></li>
+          </ul>
+          <p class="note num" id="read-note"></p>
+        </div>
+      </div>
+    </section>
+    <section role="tabpanel" id="panel-2" aria-labelledby="tab-2"><pre id="log" tabindex="0" data-empty="Waiting for the first message…"></pre></section>
+    <section role="tabpanel" id="panel-3" aria-labelledby="tab-3"><dl class="facts num" id="facts"></dl></section>
+  </div>
 </main>
 
 <dialog id="confirm"><form method="dialog">
   <p id="question"></p><small id="frame"></small>
-  <menu><button id="no" class="wide" value="no" data-t="no">No</button><button id="yes" class="wide" value="yes" data-t="yes">Yes</button></menu>
+  <menu><button id="no" class="action quiet" value="no" data-t="no">No</button><button id="yes" class="action" value="yes" data-t="yes">Yes</button></menu>
 </form></dialog>
 <div id="toast" role="status"></div>
 
@@ -277,7 +306,9 @@ const X100 = CFG.board === "x100_evo";
 
 const FR = (navigator.language || "").toLowerCase().startsWith("fr");
 const T = FR ? {
-  advanced: "Vue avancée", room_in: "Dans la pièce", room: "Pièce", wanted: "Température souhaitée", power: "Puissance", gentle: "Doux", strong: "Pleine puissance",
+  advanced: "Vue avancée", undo: "Annuler", of: "sur %s", here: "pièce %s", level: "Puissance %s",
+  tab_chart: "Courbe", tab_memory: "Mémoire", tab_log: "Journal", tab_board: "Carte",
+  key_known: "Signification connue", key_moved: "A changé depuis l'ouverture de la page", key_banned: "Ne jamais écrire", no_meaning: "Signification inconnue", unread: "pas encore lue", room_in: "Température de la pièce", room: "Pièce", wanted: "Température souhaitée", power: "Puissance", 
   colder: "Moins chaud", warmer: "Plus chaud", save: "Enregistrer %s°", yes: "Oui", no: "Non", on: "Allumer", off: "Éteindre", ack: "Acquitter l'alarme", wait: "Patientez…",
   ask_on: "Allumer le poêle ?", ask_off: "Éteindre le poêle ?", ask_ack: "Acquitter l'alarme ?", ask_power: "Passer en puissance %s ?",
   ask_dump: "Relire toute la mémoire ?", dump_d: "Environ une minute, sans rien écrire.",
@@ -289,16 +320,16 @@ const T = FR ? {
     9: ["Le poêle n'a pas pu s'allumer", "Vérifiez le creuset, puis acquittez l'alarme."], 10: ["Le poêle est en alarme", ""] },
   alarm: "Le poêle est en alarme", alarm_d: "Vérifiez le poêle avant d'acquitter.", pellets: ["Il n'y a plus de granulés", "Remplissez le réservoir, puis acquittez l'alarme."],
   probe: ["Alarme de la sonde des fumées", "Vérifiez le poêle avant d'acquitter."], next: "Nettoyage du creuset dans %s min", state: "État",
-  temperatures: "Températures et puissance", fumes: "Fumées", setpoint: "Consigne", stove_power: "Puissance réelle", fan: "Ventilateur", brazier: "Prochain nettoyage",
-  chart: "Températures des fumées et de la pièce", ago: "il y a %s", now: "maintenant", collecting: "La courbe se remplit : un point par minute", protection: "Carte et protection",
+  fumes: "Fumées", setpoint: "Consigne", stove_power: "Puissance réelle", fan: "Ventilateur", brazier: "Prochain nettoyage",
+  chart: "Températures des fumées et de la pièce", ago: "il y a %s", now: "maintenant", collecting: "La courbe se remplit : un point par minute",
   board: "Carte", port: "Port", link: "Liaison avec le poêle", armed: "Protection armée", alive: "Intégration NovaLink présente", fallback: "Protection sans NovaLink",
   last: "Dernière protection", none: "Aucune", writes: "Écritures EEPROM", uptime: "Démarrée depuis", alarm_code: "Code d'alarme", y: "Oui", n: "Non",
-  log: "Journal en direct", log_empty: "En attente du premier message…", memory: "Mémoire du poêle", reread: "Tout relire", dumping: "Lecture en cours…",
-  onlyknown: "Adresses connues seulement", addr: "Adresse", meaning: "Signification", M: "mesuré", E: "autre projet", "?": "supposé",
+  log_empty: "En attente du premier message…", reread: "Tout relire", dumping: "Lecture en cours…",
+  M: "mesuré", E: "autre projet", "?": "supposé",
   download: "Télécharger (CSV)", partial: "%s adresses lues sur 508 depuis le démarrage de la carte. Touchez « Tout relire » avant de télécharger pour avoir toute la mémoire.",
   complete: "Toute la mémoire a été lue. Seules les adresses suivies sont relues en continu.",
 } : {
-  advanced: "Advanced view", save: "Save %s°", on: "Switch on", off: "Switch off", ack: "Acknowledge the alarm", wait: "Please wait…",
+  advanced: "Advanced view", undo: "Undo", of: "of %s", here: "room %s", level: "Power %s", no_meaning: "Unknown meaning", unread: "not read yet", save: "Save %s°", on: "Switch on", off: "Switch off", ack: "Acknowledge the alarm", wait: "Please wait…",
   ask_on: "Switch the stove on?", ask_off: "Switch the stove off?", ask_ack: "Acknowledge the alarm?", ask_power: "Change to power %s?",
   ask_dump: "Read the whole memory again?", dump_d: "About a minute, nothing is written.",
   sent: "Sent to the stove", failed: "Failed: the command was not accepted", offline: "The board does not answer", offline_d: "Trying again in a few seconds.",
@@ -374,60 +405,76 @@ function words(code) {
 function renderSimple() {
   const code = stateNow();
   const [name, detail] = words(code);
-  $("hero").className = "card " + look(code);
+  $("hero").className = look(code);
   if ($("sentence").textContent !== name) $("sentence").textContent = name;
   $("detail").textContent = detail;
   const cmd = code === 0 ? "on" : (code >= 1 && code <= 5) || code === 7 ? "off" : isAlarm(code) ? "ack" : "";
   const btn = $("main-action");
-  btn.className = "wide " + (cmd === "off" ? "stop" : cmd);
-  btn.textContent = cmd ? t(cmd) : t("wait");
+  btn.className = "action " + (cmd || "wait");
+  $("action-name").textContent = cmd ? t(cmd) : t("wait");
   btn.dataset.cmd = cmd;
   btn.disabled = !cmd || CFG.read_only || !(cmd === "ack" ? ACT.ack : ACT.on_off);
   const power = S && S.power;
   $("stove").style.setProperty("--size", known(sensor("stove_power")) ? .74 + .07 * Math.min(5, sensor("stove_power")) : 1);
   const live = code >= 0;
-  $("room").textContent = live && known(sensor("room_temperature")) ? fmt(sensor("room_temperature")) + "°" : "–";
+  const room = live ? sensor("room_temperature") : null;
+  $("room").innerHTML = known(room) ? fmt(room) + "<small>°C</small>" : "–";
 
   if (S && saving && (S.setpoint === draft || Date.now() - saving > 15000)) { draft = null; saving = 0; }
   const wanted = draft === null ? S && S.setpoint : draft;
-  $("setpoint").textContent = known(wanted) ? wanted + "°" : "–";
+  $("setpoint").innerHTML = known(wanted) ? wanted + " <small>°C</small>" : "–";
   const range = ACT.thermostat_setpoint || [0, 0], locked = !live || CFG.read_only || !known(wanted);
   $("minus").disabled = locked || wanted <= range[0];
   $("plus").disabled = locked || wanted >= range[1];
-  $("save").classList.toggle("hidden", draft === null || !S || draft === S.setpoint);
+  const at = v => (Math.min(range[1], Math.max(range[0], v)) - range[0]) / (range[1] - range[0] || 1);
+  $("slider").disabled = locked;
+  if (known(wanted)) { $("slider").value = wanted; $("slider").style.setProperty("--at", at(wanted) * 100 + "%"); }
+  // The mark follows the centre of the thumb, 30 px wide
+  $("here").textContent = known(room) ? t("here", fmt(room) + "°") : "";
+  if (known(room)) $("here").style.left = `calc(15px + (100% - 30px) * ${at(room)})`;
+  $("here").classList.toggle("hidden", !known(room));
+  $("decide").classList.toggle("hidden", draft === null || !S || draft === S.setpoint);
   $("save").textContent = saving ? t("wait") : t("save", draft);
   $("save").disabled = !!saving || locked;
+  $("undo").disabled = !!saving;
+  const top = (ACT.power_level || [0, 0])[1];
+  $("power").innerHTML = known(power) ? `${power} <small>${t("of", top)}</small>` : "–";
   $("levels").querySelectorAll("button").forEach(b => {
+    b.classList.toggle("lit", known(power) && +b.dataset.level <= power);
     b.setAttribute("aria-pressed", String(+b.dataset.level === power));
     b.disabled = !live || CFG.read_only;
   });
 }
-function step(d) {
+function want(v) {
   const [lo, hi] = ACT.thermostat_setpoint;
-  const from = draft === null ? S.setpoint : draft;
   saving = 0;
-  draft = Math.min(hi, Math.max(lo, from + d));
+  draft = Math.min(hi, Math.max(lo, v));
   if (draft === S.setpoint) draft = null;
   renderSimple();
 }
 function buildControls() {
-  $("room-box").classList.toggle("hidden", !SENSORS.room_temperature);
+  $("room").classList.toggle("hidden", !SENSORS.room_temperature);
   $("setpoint-box").classList.toggle("hidden", !ACT.thermostat_setpoint);
   $("power-box").classList.toggle("hidden", !ACT.power_level);
   if (ACT.power_level) {
     const [lo, hi] = ACT.power_level, count = hi - lo + 1;
     for (let p = lo; p <= hi; p++) {
       const b = document.createElement("button"), bar = document.createElement("i");
-      bar.style.height = 6 + 32 * (p - lo + 1) / count + "px";
-      b.append(bar, "P" + p);
+      bar.style.height = 26 + 74 * (p - lo + 1) / count + "%";
+      b.append(bar);
+      b.setAttribute("aria-label", t("level", p));
+      b.title = t("level", p);
       b.dataset.level = p;
       b.onclick = () => { if (p !== S.power) ask("power", p, t("ask_power", p)); };
       $("levels").appendChild(b);
     }
-    $("levels").style.gridTemplateColumns = `repeat(${count}, 1fr)`;
   }
-  $("minus").onclick = () => step(-1);
-  $("plus").onclick = () => step(1);
+  if (ACT.thermostat_setpoint) [$("slider").min, $("slider").max] = ACT.thermostat_setpoint;
+  const wanted = () => draft === null ? S.setpoint : draft;
+  $("minus").onclick = () => want(wanted() - 1);
+  $("plus").onclick = () => want(wanted() + 1);
+  $("slider").oninput = () => want(+$("slider").value);
+  $("undo").onclick = () => want(S.setpoint);
   $("save").onclick = async () => {
     saving = Date.now();
     renderSimple();
@@ -462,7 +509,6 @@ function ask(cmd, value, question, detail = "") {
   pending = [cmd, value];
   $("question").textContent = question;
   $("frame").textContent = detail;
-  $("yes").className = "wide " + (cmd === "off" ? "stop" : cmd === "ack" ? "ack" : "");
   $("confirm").returnValue = "";
   $("confirm").showModal();
 }
@@ -475,7 +521,6 @@ $("confirm").addEventListener("close", () => {
 function setHtml(id, html) { if ($(id).dataset.last !== html) { $(id).innerHTML = html; $(id).dataset.last = html; } }
 function renderPro() {
   const code = stateNow(), [name, detail] = words(code);
-  $("now-dot").className = "dot " + look(code);
   $("now-name").textContent = name;
   $("now-detail").textContent = (code >= 0 ? `${t("state")} ${code}` : "") + (detail ? (code >= 0 ? ", " : "") + detail.charAt(0).toLowerCase() + detail.slice(1) : "");
   if (!S) return;
@@ -505,7 +550,7 @@ function renderPro() {
   renderMemory();
 }
 function renderChart() {
-  const svg = $("chart"), W = svg.clientWidth || 600, H = 230, L = 38, R = 8, TOP = 12, B = 26;
+  const svg = $("chart"), W = svg.clientWidth || 600, H = 300, L = 38, R = 8, TOP = 12, B = 26;
   const values = key => S.history[key === "room_temperature" ? "room" : "fumes"].map(v => v === null ? null : v * (SENSORS[key] || [0, 0, 1])[2]);
   const fumes = values("fumes_temperature"), room = values("room_temperature");
   const all = fumes.concat(room).filter(known);
@@ -538,17 +583,42 @@ function renderChart() {
 }
 const MEANING = [{}, {}];
 for (const [z, addr, text, proof] of CFG.addresses || []) MEANING[z][addr] = [text, proof];
-function renderMemory() {
-  let rows = "";
+let base = null;     // memory when the page was opened, to show what moved
+let chosen = 0x21;   // address shown in detail
+const CELLS = [];
+const hex2 = n => n.toString(16).padStart(2, "0").toUpperCase();
+function buildMemory() {
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; $("cells").appendChild(e); return e; };
+  add("span", "");
+  for (let i = 0; i < 16; i++) add("span", i.toString(16).toUpperCase());
   for (let a = 0; a < 256; a++) {
-    const m = MEANING[zone][a], v = byte(zone, a);
-    if ($("only-known").checked && !m) continue;
-    const hex = n => n.toString(16).padStart(2, "0").toUpperCase();
-    rows += `<tr class="${v === null ? "unknown" : ""} ${m && m[0].startsWith("NEVER") ? "danger" : ""}"><td class="code">0x${hex(a)}</td>` +
-      `<td class="code">${v === null ? "–" : v}</td><td class="code">${v === null ? "–" : hex(v)}</td>` +
-      `<td>${m ? `${m[0]}<span class="proof ${m[1] === "M" ? "M" : ""}">${t(m[1])}</span>` : ""}</td></tr>`;
+    if (a % 16 === 0) add("span", hex2(a));
+    const cell = add("button", "");
+    cell.onclick = () => choose(a);
+    CELLS.push(cell);
   }
-  setHtml("memory", rows);
+  $("cells").onkeydown = e => {
+    const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[e.key];
+    if (!move) return;
+    e.preventDefault();
+    if (chosen + move >= 0 && chosen + move < 256) { choose(chosen + move); CELLS[chosen].focus(); }
+  };
+}
+function choose(a) { chosen = a; if (S) renderMemory(); }
+function renderMemory() {
+  CELLS.forEach((cell, a) => {
+    const v = byte(zone, a), m = MEANING[zone][a], before = base[zone].substr(a * 2, 2);
+    const moved = before !== ".." && v !== null && parseInt(before, 16) !== v;
+    const text = v === null ? "" : hex2(v);
+    if (cell.textContent !== text) cell.textContent = text;
+    cell.className = (m ? m[0].startsWith("NEVER") ? "banned " : "meant " : "") + (moved ? "moved " : "") + (a === chosen ? "chosen" : "");
+    cell.tabIndex = a === chosen ? 0 : -1;
+    cell.setAttribute("aria-label", `0x${hex2(a)}: ${v === null ? t("unread") : v}`);
+  });
+  const v = byte(zone, chosen), m = MEANING[zone][chosen], before = base[zone].substr(chosen * 2, 2);
+  $("cell-name").textContent = `${zone ? "EEPROM" : "RAM"} 0x${hex2(chosen)}`;
+  $("cell-value").textContent = v === null ? t("unread") : `${v} (0x${hex2(v)})` + (before !== ".." && parseInt(before, 16) !== v ? `, ${FR ? "avant" : "before"} ${parseInt(before, 16)}` : "");
+  $("cell-meaning").textContent = m ? `${m[0]} (${t(m[1])})` : t("no_meaning");
 }
 /** Both zones, all 512 addresses; an address that was not read has empty values */
 function memoryCsv() {
@@ -571,7 +641,6 @@ $("download").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 };
-$("only-known").onchange = () => S && renderMemory();
 [0, 1].forEach(z => $("zone-" + z).onclick = () => {
   zone = z;
   [0, 1].forEach(k => $("zone-" + k).setAttribute("aria-pressed", String(k === z)));
@@ -592,6 +661,22 @@ function startLog() {
 // ---- Views and polling ----
 let pro = new URLSearchParams(location.search).has("pro");  // ?pro opens the advanced view directly
 function render() { pro ? renderPro() : renderSimple(); }
+function openTab(n) {
+  for (let i = 0; i < 4; i++) {
+    $("panel-" + i).classList.toggle("hidden", i !== n);
+    $("tab-" + i).setAttribute("aria-selected", String(i === n));
+    $("tab-" + i).tabIndex = i === n ? 0 : -1;
+  }
+  if (S) renderPro();
+}
+[0, 1, 2, 3].forEach(i => $("tab-" + i).onclick = () => openTab(i));
+$("tabs").onkeydown = e => {
+  const move = { ArrowLeft: 3, ArrowRight: 1 }[e.key];
+  if (!move) return;
+  const n = ([0, 1, 2, 3].find(i => $("tab-" + i).tabIndex === 0) + move) % 4;
+  openTab(n);
+  $("tab-" + n).focus();
+};
 function show(p) {
   pro = p;
   $("simple").classList.toggle("hidden", p);
@@ -609,12 +694,15 @@ async function poll() {
     if (!r.ok) throw new Error(r.status);
     S = await r.json();
     online = true;
+    if (!base) base = [S.ram, S.eeprom];
   } catch (e) {
     online = false;
   }
   render();
 }
 buildControls();
+buildMemory();
+openTab(0);
 show(pro);
 poll();
 setInterval(poll, 3000);

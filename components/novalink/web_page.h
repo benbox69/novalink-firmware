@@ -13,7 +13,7 @@ namespace esphome::novalink {
 
 class NovaLink;
 
-/// The stove page served by the board: /novalink (simple view, and the Pro view with the memory table, a chart and
+/// The stove page served by the board: /novalink (simple view, and the advanced view with the memory table, a chart and
 /// the log). It goes through the web server of ESPHome, so its login and origin checks apply.
 ///   GET  /novalink          the page
 ///   GET  /novalink/state    JSON: link, state, memory as last read, history, protection
