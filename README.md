@@ -31,6 +31,7 @@ stove interfaces. A Home Assistant integration (thermostat and more) is coming. 
 | `board:` | Meaning |
 |---|---|
 | `x100_evo` | Micronova X100 EVO, NAVEL INSIDE port, 19200 baud. Measured on a real stove. |
+| `l023` | Micronova L023 family (PL023-G01, e.g. Ravelli Flat 900), SERIAL port. Only addresses confirmed by [another project](https://github.com/benbox69/novalink-firmware/wiki/Stove-addresses). **Not tested by us.** |
 | `generic` (default) | Starts from the addresses of the ESPHome `micronova` component. **Not tested by us** on a real board. You can change every address. |
 
 Two ports are known: **NAVEL INSIDE** (`port: navel_inside`, 19200 baud) and **SERIAL** (`port: serial`, 1200 baud
@@ -46,6 +47,8 @@ You need ESPHome **2026.10.0** or newer.
    reads), or [novalink-board.yaml](examples/novalink-board.yaml) for the NovaLink board on an X100 EVO.
 3. Add your `secrets.yaml` and run `esphome run` with that file.
 
+The board can also serve a stove page in your browser: see [Web page](https://github.com/benbox69/novalink-firmware/wiki/Web-page).
+
 The details are in [Getting started](https://github.com/benbox69/novalink-firmware/wiki/Getting-started), also for an existing ESPHome configuration.
 
 ## Documentation
@@ -56,7 +59,7 @@ The details are in [Getting started](https://github.com/benbox69/novalink-firmwa
 | Wiring | [Wiring](https://github.com/benbox69/novalink-firmware/wiki/Wiring) | [Câblage](https://github.com/benbox69/novalink-firmware/wiki/C%C3%A2blage) |
 | Options | [Configuration](https://github.com/benbox69/novalink-firmware/wiki/Configuration) · [Entities](https://github.com/benbox69/novalink-firmware/wiki/Entities) | [Réglages](https://github.com/benbox69/novalink-firmware/wiki/R%C3%A9glages) · [Entités](https://github.com/benbox69/novalink-firmware/wiki/Entit%C3%A9s) |
 | Safety net | [Protection](https://github.com/benbox69/novalink-firmware/wiki/Protection) | [Protection du poêle](https://github.com/benbox69/novalink-firmware/wiki/Protection-du-po%C3%AAle) |
-| Advanced | [Free writes](https://github.com/benbox69/novalink-firmware/wiki/Free-writes) · [Stove addresses](https://github.com/benbox69/novalink-firmware/wiki/Stove-addresses) | [Écritures libres](https://github.com/benbox69/novalink-firmware/wiki/%C3%89critures-libres) · [Adresses du poêle](https://github.com/benbox69/novalink-firmware/wiki/Adresses-du-po%C3%AAle) |
+| Advanced | [Web page](https://github.com/benbox69/novalink-firmware/wiki/Web-page) · [Free writes](https://github.com/benbox69/novalink-firmware/wiki/Free-writes) · [Stove addresses](https://github.com/benbox69/novalink-firmware/wiki/Stove-addresses) | [Page web](https://github.com/benbox69/novalink-firmware/wiki/Page-web) · [Écritures libres](https://github.com/benbox69/novalink-firmware/wiki/%C3%89critures-libres) · [Adresses du poêle](https://github.com/benbox69/novalink-firmware/wiki/Adresses-du-po%C3%AAle) |
 
 ## Licence
 
